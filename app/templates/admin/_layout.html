@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <nav class="tabs" aria-label="Админ бөлімдері">
+      {% for endpoint, label in [('admin.dashboard','Шолу'), ('admin.products','Вакансиялар'), ('admin.offices','Кеңселер'), ('admin.users','Пайдаланушылар'), ('admin.surveys','Сауалнама'), ('admin.feedback','Хабарламалар'), ('admin.project','Жоба паспорты')] %}
+        <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% block admin %}{% endblock %}
+  </div>
+</section>
+{% endblock %}

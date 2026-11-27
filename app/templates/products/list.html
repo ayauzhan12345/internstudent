@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vacancy_card, source_note %}
+{% block title %}Вакансиялар{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <h1>Вакансиялар</h1>
+    <form class="filters panel" method="get">
+      <div><label for="q">Іздеу</label><input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Атауы немесе компания"></div>
+      <div><label for="category">Бағыт</label>
+        <select id="category" name="category"><option value="">Барлығы</option>
+          {% for key, label in CATEGORIES.items() %}<option value="{{ key }}" {{ 'selected' if filters.category == key }}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div><label for="city">Қала</label>
+        <select id="city" name="city"><option value="">Барлығы</option>
+          {% for city in cities %}<option {{ 'selected' if filters.city == city }}>{{ city }}</option>{% endfor %}
+        </select></div>
+      <div><label for="format">Формат</label>
+        <select id="format" name="format"><option value="">Барлығы</option>
+          {% for key, label in FORMATS.items() %}<option value="{{ key }}" {{ 'selected' if filters.format == key }}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <button class="button" type="submit">Сүзу</button>
+    </form>
+    {% if items %}
+      <p>Табылды: {{ items|length }}</p>
+      <div class="cards">{% for item in items %}{{ vacancy_card(item) }}{% endfor %}</div>
+    {% else %}
+      <p class="empty">Бұл сүзгі бойынша вакансия табылмады. <a href="{{ url_for('public.products') }}">Сүзгіні тазалау</a></p>
+    {% endif %}
+    {{ source_note(source) }}
+  </div>
+</section>
+{% endblock %}

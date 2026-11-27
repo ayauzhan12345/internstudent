@@ -1,0 +1,12 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}{{ title }}{% endblock %}
+{% block admin %}
+<h1>{{ title }}</h1>
+<form class="panel form" method="post" action="{{ action }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ errors_box(errors) }}
+  {% include "company/_fields.html" %}
+  <button class="button" type="submit">Вакансияны сақтау</button>
+</form>
+{% endblock %}

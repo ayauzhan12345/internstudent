@@ -1,0 +1,16 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}Жоба паспорты{% endblock %}
+{% block admin %}
+<h1>Жоба паспорты, нарық талдауы және MVP қорытындысы</h1>
+{% if profile.updated_at %}<p class="muted">Соңғы өзгеріс: {{ profile.updated_at|date }}</p>{% endif %}
+<form class="panel form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ errors_box(errors) }}
+  {% for name, label, limit, rows in fields %}
+    <label for="{{ name }}">{{ label }} *</label>
+    <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" maxlength="{{ limit }}" required>{{ profile.get(name, '') }}</textarea>
+  {% endfor %}
+  <button class="button" type="submit">Паспортты сақтау</button>
+</form>
+{% endblock %}

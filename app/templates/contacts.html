@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import source_note %}
+{% block title %}Байланыс{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <h1>Байланыс</h1>
+    <p class="lead">Қоңырау шалыңыз, хат жазыңыз немесе <a href="{{ url_for('public.index', _anchor='feedback') }}">кері байланыс формасын</a> толтырыңыз.</p>
+    <p>Жоба коды:
+      {% if github_url %}<a href="{{ github_url }}" rel="noopener" target="_blank">GitHub репозиторийі</a>
+      {% else %}<span class="muted">GitHub сілтемесі әлі қосылмаған (.env файлындағы GITHUB_URL)</span>{% endif %}
+    </p>
+    <div class="offices">
+      {% for office in offices %}
+        <article class="panel office">
+          <h2>{{ office.name }}</h2>
+          <p>{{ office.address }}</p>
+          <p>Телефон: {{ office.phone or '—' }}<br>Email: {{ office.email or '—' }}</p>
+          <iframe title="{{ office.name }} картасы" src="{{ office.map_url }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <p><a href="https://www.openstreetmap.org/?mlat={{ office.latitude }}&mlon={{ office.longitude }}#map=15/{{ office.latitude }}/{{ office.longitude }}" rel="noopener" target="_blank">Үлкен картадан ашу</a></p>
+        </article>
+      {% else %}
+        <p class="empty">Кеңсе мекенжайы әлі қосылмаған.</p>
+      {% endfor %}
+    </div>
+    {{ source_note(source) }}
+  </div>
+</section>
+{% endblock %}

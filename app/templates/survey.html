@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}Сауалнама{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap narrow">
+    <h1>Сауалнама</h1>
+    <p class="lead">Вакансияны бағалаңыз. Жауаптарыңыз платформаны жақсартуға көмектеседі.</p>
+    <form class="panel form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ errors_box(errors) }}
+      <label for="product_id">Вакансия *</label>
+      <select id="product_id" name="product_id" required>
+        <option value="">Таңдаңыз</option>
+        {% for row in items %}<option value="{{ row.id }}" {{ 'selected' if form.product_id == row.id|string }}>{{ row.name }} ({{ row.company_name }})</option>{% endfor %}
+      </select>
+      <fieldset>
+        <legend>Баға (1 — нашар, 5 — өте жақсы) *</legend>
+        <div class="rating">
+          {% for n in range(1, 6) %}<label><input type="radio" name="rating" value="{{ n }}" required {{ 'checked' if form.rating == n|string }}><span>{{ n }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <label for="intent">Ниетіңіз *</label>
+      <select id="intent" name="intent" required>
+        <option value="">Таңдаңыз</option>
+        {% for key, label in INTENTS.items() %}<option value="{{ key }}" {{ 'selected' if form.intent == key }}>{{ label }}</option>{% endfor %}
+      </select>
+      <label for="comment">Пікір</label>
+      <textarea id="comment" name="comment" rows="4" maxlength="2000">{{ form.comment }}</textarea>
+      <button class="button" type="submit">Жауапты жіберу</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% macro errors_box(errors) %}
+  {% if errors %}
+    <div class="notice notice-error" role="alert">
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+
+{% macro vacancy_card(item) %}
+  <article class="vacancy">
+    <img src="{{ item.image_url }}" alt="{{ item.name }} вакансиясының суреті" loading="lazy" width="400" height="220">
+    <div class="vacancy-body">
+      <p class="muted">{{ item.company_name }}</p>
+      <h3><a href="{{ url_for('public.product', slug=item.slug) }}">{{ item.name }}</a></h3>
+      <p>{{ item.summary }}</p>
+      <ul class="tags">
+        <li>{{ item.city }}</li>
+        <li>{{ {'office': 'Кеңседе', 'remote': 'Қашықтан', 'hybrid': 'Аралас'}[item.work_format] }}</li>
+      </ul>
+      <p class="pay">{{ item.price|money }}</p>
+    </div>
+  </article>
+{% endmacro %}
+
+{% macro source_note(source) %}
+  <p class="source-note">
+    {% if source == 'standby' %}Тізім PostgreSQL standby серверінен оқылды.
+    {% else %}Standby қолжетімсіз, тізім primary серверінен оқылды.{% endif %}
+  </p>
+{% endmacro %}

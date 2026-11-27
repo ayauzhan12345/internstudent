@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Компания кабинеті{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h1>{{ current_user.company_name }}</h1>
+      <a class="button" href="{{ url_for('company.create') }}">Вакансия қосу</a>
+    </div>
+    <h2>Менің вакансияларым</h2>
+    {% if vacancies %}
+      <div class="table-scroll"><table>
+        <thead><tr><th>Вакансия</th><th>Қала</th><th>Тексеру</th><th>Көрінуі</th><th>Өтінім</th><th>Әрекет</th></tr></thead>
+        <tbody>
+          {% for v in vacancies %}
+            <tr>
+              <td><a href="{{ url_for('public.product', slug=v.slug) }}">{{ v.name }}</a></td>
+              <td>{{ v.city }}</td>
+              <td><span class="status status-{{ v.moderation }}">{{ MODERATION[v.moderation] }}</span></td>
+              <td>{{ 'Ашық' if v.is_active else 'Жасырын' }}</td>
+              <td>{{ v.applications }}</td>
+              <td class="actions">
+                <a href="{{ url_for('company.edit', vacancy_id=v.id) }}">Өңдеу</a>
+                <form method="post" action="{{ url_for('company.toggle', vacancy_id=v.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="link" type="submit">{{ 'Жасыру' if v.is_active else 'Көрсету' }}</button></form>
+                <form method="post" action="{{ url_for('company.delete', vacancy_id=v.id) }}" data-confirm="Вакансия мен оған келген өтінімдер жойылады. Жалғастырасыз ба?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="link-danger" type="submit">Жою</button></form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="empty">Әзірге вакансия жоқ. Алғашқысын қосыңыз.</p>
+    {% endif %}
+
+    <h2 id="applications">Келген өтінімдер</h2>
+    {% for a in applications %}
+      <article class="panel application">
+        <div class="section-head">
+          <h3>{{ a.full_name }}: {{ a.vacancy }}</h3>
+          <span class="status status-{{ a.status }}">{{ APP_STATUSES[a.status] }}</span>
+        </div>
+        <p class="muted">{{ a.email }}{% if a.phone %}, {{ a.phone }}{% endif %}{% if a.university %}, {{ a.university }}{% endif %}, {{ a.created_at|date }}</p>
+        {% if a.skills %}<p>Дағдылар: {{ a.skills }}</p>{% endif %}
+        <p class="pre">{{ a.cover_letter }}</p>
+        <form class="inline-form" method="post" action="{{ url_for('company.set_status', application_id=a.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="status-{{ a.id }}">Күйі</label>
+          <select id="status-{{ a.id }}" name="status">
+            {% for key, label in APP_STATUSES.items() %}<option value="{{ key }}" {{ 'selected' if a.status == key }}>{{ label }}</option>{% endfor %}
+          </select>
+          <button class="button" type="submit">Сақтау</button>
+        </form>
+      </article>
+    {% else %}
+      <p class="empty">Өтінім әлі келген жоқ.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

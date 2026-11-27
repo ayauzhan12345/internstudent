@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Жоба туралы{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap narrow prose">
+    <h1>Жоба туралы</h1>
+    {% if profile %}
+      <p class="lead">{{ profile.project_name }}</p>
+      <h2>Мәселе және шешім</h2>
+      <p class="pre">{{ profile.problem_solution }}</p>
+      <h2>Кімге арналған</h2>
+      <p class="pre">{{ profile.target_audience }}</p>
+    {% endif %}
+    <h2>Платформада не істеуге болады</h2>
+    <ul class="checklist">
+      <li>Студент: тіркелу, вакансия іздеу, өтінім беру, күйін бақылау, бағалау</li>
+      <li>Компания: вакансия жариялау, өтінімдерді қарау және жауап беру</li>
+      <li>Әкімші: вакансияларды тексеру, кеңселер мен пайдаланушыларды басқару</li>
+    </ul>
+    <p><a class="button" href="{{ url_for('public.products') }}">Вакансияларды қарау</a></p>
+  </div>
+</section>
+{% endblock %}

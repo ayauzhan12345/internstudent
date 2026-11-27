@@ -1,0 +1,30 @@
+<label for="name">Вакансия атауы *</label>
+<input id="name" name="name" required minlength="5" maxlength="140" value="{{ form.name or '' }}">
+<label for="company_name">Компания *</label>
+<input id="company_name" name="company_name" required maxlength="160" value="{{ form.company_name or '' }}" {{ 'readonly' if current_user.role == 'employer' }}>
+<label for="summary">Қысқаша сипаттама (20–300 таңба) *</label>
+<textarea id="summary" name="summary" rows="2" required minlength="20" maxlength="300">{{ form.summary or '' }}</textarea>
+<label for="description">Толық сипаттама: кемінде 2 абзац, араларында бос жол *</label>
+<textarea id="description" name="description" rows="9" required minlength="100" maxlength="5000">{{ form.description or '' }}</textarea>
+<label for="features">Ерекшеліктері: кемінде 2, әрқайсысы бөлек жолда *</label>
+<textarea id="features" name="features" rows="4" required maxlength="1500">{{ form.features or '' }}</textarea>
+<label for="audience">Кімге арналған *</label>
+<input id="audience" name="audience" required maxlength="300" value="{{ form.audience or '' }}">
+<div class="two">
+  <div><label for="category">Бағыт *</label>
+    <select id="category" name="category" required>
+      {% for key, label in CATEGORIES.items() %}<option value="{{ key }}" {{ 'selected' if form.category == key }}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div><label for="work_format">Формат *</label>
+    <select id="work_format" name="work_format" required>
+      {% for key, label in FORMATS.items() %}<option value="{{ key }}" {{ 'selected' if form.work_format == key }}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div><label for="city">Қала *</label>
+    <input id="city" name="city" required maxlength="80" value="{{ form.city or '' }}"></div>
+  <div><label for="price">Төлемақы, ₸ айына (0 = ақысыз, бос = келісім)</label>
+    <input id="price" name="price" inputmode="numeric" maxlength="20" value="{{ form.price if form.price is not none else '' }}"></div>
+</div>
+<label for="contact">Кеңес алуға байланыс (email немесе телефон) *</label>
+<input id="contact" name="contact" required maxlength="200" value="{{ form.contact or '' }}">
+<label for="image_url">Сурет сілтемесі (бос болса, бағытқа сай сурет қойылады)</label>
+<input id="image_url" name="image_url" maxlength="500" placeholder="https://..." value="{{ form.image_url or '' }}">

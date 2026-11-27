@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap narrow">
+    <p><a href="{{ url_for('company.dashboard') }}">Компания кабинетіне оралу</a></p>
+    <h1>{{ title }}</h1>
+    <form class="panel form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ errors_box(errors) }}
+      {% include "company/_fields.html" %}
+      <p class="hint">Сақталғаннан кейін әкімші тексереді.</p>
+      <button class="button" type="submit">Вакансияны сақтау</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

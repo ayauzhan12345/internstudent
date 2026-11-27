@@ -1,0 +1,21 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Хабарламалар{% endblock %}
+{% block admin %}
+<h1>Кері байланыс хабарламалары</h1>
+<div class="table-scroll"><table>
+  <thead><tr><th>Күні</th><th>Аты</th><th>Байланыс</th><th>Хабарлама</th><th>Күйі</th><th>Әрекет</th></tr></thead>
+  <tbody>
+    {% for f in items %}
+      <tr><td>{{ f.created_at|date }}</td><td>{{ f.name }}</td><td>{{ f.contact }}</td><td class="pre">{{ f.message }}</td>
+        <td>{{ 'Жауап берілді' if f.is_done else 'Жаңа' }}</td>
+        <td class="actions">
+          <form method="post" action="{{ url_for('admin.feedback_toggle', item_id=f.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="link" type="submit">{{ 'Жаңа деп белгілеу' if f.is_done else 'Жауап берілді' }}</button></form>
+          <form method="post" action="{{ url_for('admin.feedback_delete', item_id=f.id) }}" data-confirm="Хабарламаны жоясыз ба?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="link-danger" type="submit">Жою</button></form></td></tr>
+    {% else %}<tr><td colspan="6">Хабарлама жоқ.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

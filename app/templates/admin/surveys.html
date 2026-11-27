@@ -1,0 +1,30 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Сауалнама нәтижелері{% endblock %}
+{% block admin %}
+<div class="section-head"><h1>Сауалнама нәтижелері</h1>
+  <a class="button button-quiet" href="{{ url_for('admin.surveys_csv', product=filters.product, rating=filters.rating) }}">CSV жүктеу</a></div>
+<form class="filters panel" method="get">
+  <div><label for="product">Вакансия</label>
+    <select id="product" name="product"><option value="">Барлығы</option>
+      {% for o in options %}<option value="{{ o.id }}" {{ 'selected' if filters.product == o.id }}>{{ o.name }}</option>{% endfor %}
+    </select></div>
+  <div><label for="rating">Баға</label>
+    <select id="rating" name="rating"><option value="">Барлығы</option>
+      {% for n in range(1, 6) %}<option value="{{ n }}" {{ 'selected' if filters.rating == n }}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <button class="button" type="submit">Сүзу</button>
+</form>
+<p>Жауап саны: {{ rows|length }}{% if average %}, орташа баға: {{ average }}{% endif %}. Есеп standby серверінен оқылады, өзгеріс сәл кідіріп көрінуі мүмкін.</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Күні</th><th>Вакансия</th><th>Пайдаланушы</th><th>Баға</th><th>Ниет</th><th>Пікір</th><th></th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+      <tr><td>{{ r.created_at|date }}</td><td>{{ r.product }}</td><td>{{ r.email or '—' }}</td><td>{{ r.rating }}</td>
+        <td>{{ INTENTS.get(r.intent, r.intent) }}</td><td>{{ r.comment or '' }}</td>
+        <td><form method="post" action="{{ url_for('admin.survey_delete', response_id=r.id) }}" data-confirm="Жауапты жоясыз ба?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="link-danger" type="submit">Жою</button></form></td></tr>
+    {% else %}<tr><td colspan="7">Жауап жоқ.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

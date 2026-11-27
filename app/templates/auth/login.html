@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}Кіру{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="wrap auth-grid">
+    <div class="auth-side">
+      <h2>Қайта келгеніңізге қуаныштымыз</h2>
+      <p>Өтінімдеріңіздің күйін тексеріп, жаңа вакансияларды қараңыз.</p>
+    </div>
+    <form class="panel form" method="post">
+      <h1>Кіру</h1>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ errors_box(errors) }}
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required autocomplete="username" value="{{ email }}">
+      <label for="password">Құпиясөз</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <label class="check"><input type="checkbox" data-show-password> Құпиясөзді көрсету</label>
+      <button class="button button-wide" type="submit">Кіру</button>
+      <p>Аккаунтыңыз жоқ па? <a href="{{ url_for('account.register') }}">Тіркелу</a> · <a href="{{ url_for('account.register_company') }}">Компания ретінде</a></p>
+    </form>
+  </div>
+</section>
+{% endblock %}

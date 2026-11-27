@@ -1,0 +1,25 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Админ панелі{% endblock %}
+{% block admin %}
+<h1>Админ панелі</h1>
+<div class="numbers">
+  <a href="{{ url_for('admin.users') }}"><b>{{ counts.users }}</b>пайдаланушы</a>
+  <a href="{{ url_for('admin.products') }}"><b>{{ counts.products }}</b>вакансия</a>
+  <a href="{{ url_for('admin.products') }}" class="{{ 'attention' if counts.pending }}"><b>{{ counts.pending }}</b>тексеруде</a>
+  <a href="{{ url_for('admin.products') }}"><b>{{ counts.applications }}</b>өтінім</a>
+  <a href="{{ url_for('admin.surveys') }}"><b>{{ counts.surveys }}</b>сауалнама жауабы</a>
+  <a href="{{ url_for('admin.feedback') }}" class="{{ 'attention' if counts.feedback }}"><b>{{ counts.feedback }}</b>жаңа хабарлама</a>
+</div>
+
+<h2>Репликация күйі</h2>
+<p>Primary <code>pg_is_in_recovery()</code>: <b>{{ primary_recovery|string|lower }}</b><br>
+Standby <code>pg_is_in_recovery()</code>: <b>{{ 'қолжетімсіз' if standby_recovery is none else standby_recovery|string|lower }}</b></p>
+{% if replication %}
+  <div class="table-scroll"><table>
+    <thead><tr><th>client_addr</th><th>state</th><th>sync_state</th><th>кідіріс, байт</th></tr></thead>
+    <tbody>{% for r in replication %}<tr><td>{{ r.client_addr }}</td><td>{{ r.state }}</td><td>{{ r.sync_state }}</td><td>{{ r.lag_bytes }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+{% else %}
+  <div class="notice notice-error">Standby primary серверіне қосылмаған.</div>
+{% endif %}
+{% endblock %}

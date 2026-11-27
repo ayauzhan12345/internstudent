@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Студенттерге тәжірибе орындары{% endblock %} | InternStudent</title>
+  <meta name="description" content="InternStudent: студенттер мен компанияларды байланыстыратын тәжірибе платформасы.">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_v) }}">
+</head>
+<body>
+  <a class="skip" href="#main">Мазмұнға өту</a>
+  <header class="topbar">
+    <div class="wrap topbar-row">
+      <a class="logo" href="{{ url_for('public.index') }}"><span class="logo-mark" aria-hidden="true">IS</span>InternStudent</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Мәзір</button>
+      <nav id="menu" class="menu" aria-label="Негізгі мәзір">
+        <a href="{{ url_for('public.products') }}">Вакансиялар</a>
+        <a href="{{ url_for('public.about') }}">Жоба туралы</a>
+        <a href="{{ url_for('public.survey') }}">Сауалнама</a>
+        <a href="{{ url_for('public.contacts') }}">Байланыс</a>
+        <span class="menu-gap"></span>
+        {% if current_user %}
+          {% if current_user.role == 'admin' %}<a href="{{ url_for('admin.dashboard') }}">Админ панелі</a>{% endif %}
+          {% if current_user.role == 'employer' %}<a href="{{ url_for('company.dashboard') }}">Компания кабинеті</a>{% endif %}
+          <a href="{{ url_for('account.cabinet') }}">Жеке кабинет</a>
+          <form method="post" action="{{ url_for('account.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button-quiet" type="submit">Шығу</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('account.login') }}">Кіру</a>
+          <a class="button" href="{{ url_for('account.register') }}">Тіркелу</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="wrap flashes" role="status">
+          {% for category, message in messages %}<div class="notice notice-{{ category }}">{{ message }}</div>{% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p class="logo logo-light"><span class="logo-mark" aria-hidden="true">IS</span>InternStudent</p>
+        <p>Студенттер мен компанияларды байланыстыратын тәжірибе платформасы. Оқу жобасы (MVP).</p>
+      </div>
+      <div>
+        <h2>Байланыс</h2>
+        {% if site_office %}
+          <p><a href="tel:{{ site_office.phone|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ site_office.phone }}</a></p>
+          <p><a href="mailto:{{ site_office.email }}">{{ site_office.email }}</a></p>
+          <p>{{ site_office.address }}</p>
+        {% else %}
+          <p><a href="{{ url_for('public.contacts') }}">Байланыс беті</a></p>
+        {% endif %}
+      </div>
+      <div>
+        <h2>Бөлімдер</h2>
+        <p><a href="{{ url_for('public.products') }}">Вакансиялар</a></p>
+        <p><a href="{{ url_for('account.register_company') }}">Компанияларға</a></p>
+        <p><a href="{{ url_for('public.index', _anchor='faq') }}">Жиі қойылатын сұрақтар</a></p>
+        <p><a href="{{ url_for('public.index', _anchor='feedback') }}">Кері байланыс</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <button class="chat-toggle" type="button" aria-expanded="false" aria-controls="chat">Сұрақ қою</button>
+  <section id="chat" class="chat" hidden aria-label="Сайт көмекшісі">
+    <header>
+      <div><strong>Көмекші</strong><span>Автоматты жауаптар</span></div>
+      <button type="button" class="chat-close" aria-label="Чатты жабу">Жабу</button>
+    </header>
+    <div class="chat-log" aria-live="polite">
+      <p class="bubble bot">Сәлеметсіз бе! Сұрақты таңдаңыз немесе өзіңіз жазыңыз.</p>
+    </div>
+    <div class="chat-suggestions">
+      {% for item in chat_faq[:2] + chat_faq[5:6] + chat_faq[9:10] %}<button type="button">{{ item.q }}</button>{% endfor %}
+    </div>
+    <p class="chat-operator"><a href="{{ url_for('public.index', _anchor='feedback') }}">Қызметкерге хабарлама қалдыру</a></p>
+    <form class="chat-form">
+      <label class="sr-only" for="chat-input">Сұрағыңыз</label>
+      <input id="chat-input" type="text" maxlength="500" placeholder="Сұрағыңызды жазыңыз" autocomplete="off">
+      <button class="button" type="submit">Жіберу</button>
+    </form>
+  </section>
+
+  <script src="{{ url_for('static', filename='main.js', v=asset_v) }}"></script>
+</body>
+</html>

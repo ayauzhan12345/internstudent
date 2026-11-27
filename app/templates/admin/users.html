@@ -1,0 +1,18 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Пайдаланушылар{% endblock %}
+{% block admin %}
+<h1>Пайдаланушылар</h1>
+<div class="table-scroll"><table>
+  <thead><tr><th>ID</th><th>Аты-жөні</th><th>Email</th><th>Рөлі</th><th>Компания</th><th>Телефон</th><th>Тіркелген</th><th></th></tr></thead>
+  <tbody>
+    {% for u in items %}
+      <tr><td>{{ u.id }}</td><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ ROLES[u.role] }}</td>
+        <td>{{ u.company_name or '' }}</td><td>{{ u.phone or '' }}</td><td>{{ u.created_at|date }}</td>
+        <td>{% if u.role != 'admin' %}
+          <form method="post" action="{{ url_for('admin.reset_password', user_id=u.id) }}" data-confirm="Осы пайдаланушыға жаңа уақытша құпиясөз берілсін бе?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="link" type="submit">Уақытша құпиясөз</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import errors_box, vacancy_card, source_note %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Алғашқы тәжірибеңді осы жерден тап</h1>
+      <p class="lead">InternStudent студенттерге тәжірибе орнын табуға, компанияларға болашақ маманын көруге көмектеседі. Өтінім бер де, жауабын жеке кабинетіңнен бақыла.</p>
+      <form class="search" action="{{ url_for('public.products') }}" method="get" role="search">
+        <label class="sr-only" for="q">Мамандық немесе компания</label>
+        <input id="q" name="q" type="search" placeholder="Мысалы: Python, дизайн, маркетинг">
+        <button class="button" type="submit">Вакансия іздеу</button>
+      </form>
+      <p class="stats">Қазір ашық: <b>{{ stats.vacancies }}</b> вакансия, <b>{{ stats.companies }}</b> компания, <b>{{ stats.cities }}</b> қала</p>
+    </div>
+    <div class="pass-holder" aria-hidden="true">
+      <div class="lanyard"></div>
+      <div class="pass">
+        <div class="pass-clip"></div>
+        <p class="pass-org">InternStudent</p>
+        <div class="pass-photo">{{ (current_user.full_name[:1] if current_user else 'С')|upper }}</div>
+        <p class="pass-name">{{ current_user.full_name if current_user else 'Сіздің атыңыз' }}</p>
+        <p class="pass-role">Тәжірибеден өтуші</p>
+        <div class="pass-code"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Жаңа вакансиялар</h2>
+      <a href="{{ url_for('public.products') }}">Барлық вакансия</a>
+    </div>
+    {% if vacancies %}
+      <div class="cards">{% for item in vacancies %}{{ vacancy_card(item) }}{% endfor %}</div>
+    {% else %}
+      <p class="empty">Әзірге жарияланған вакансия жоқ.</p>
+    {% endif %}
+    {{ source_note(source) }}
+  </div>
+</section>
+
+<section class="section section-tint">
+  <div class="wrap">
+    <h2>Тәжірибеге үш қадам</h2>
+    <ol class="steps">
+      <li><h3>Тіркеліңіз</h3><p>Кабинетте университетіңіз бен дағдыларыңызды бір рет толтырыңыз.</p></li>
+      <li><h3>Өтінім жіберіңіз</h3><p>Қала, бағыт және формат бойынша орын таңдап, өзіңіз туралы қысқаша жазыңыз.</p></li>
+      <li><h3>Жауапты бақылаңыз</h3><p>Компания өтінім күйін өзгерткенде, оны жеке кабинеттен көресіз.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap benefits">
+    <h2>Неге InternStudent</h2>
+    <dl>
+      <div><dt>Тек студенттерге арналған орындар</dt><dd>Әр вакансияда кімге арналғаны, ұзақтығы және төлемі ашық жазылады.</dd></div>
+      <div><dt>Тексерілген жарияланымдар</dt><dd>Компания вакансиясы каталогқа шықпас бұрын әкімші тексеруінен өтеді.</dd></div>
+      <div><dt>Өтінім жоғалып кетпейді</dt><dd>Жіберілді, қаралуда, қабылданды немесе бас тартылды: күйі әрдайым көрінеді.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="company-band">
+  <div class="wrap company-band-row">
+    <div>
+      <h2>Компаниясыз ба?</h2>
+      <p>Тіркеліп, тәжірибе орнын жариялаңыз және студенттердің өтінімдерін бір кабинетте қараңыз.</p>
+    </div>
+    {% if current_user and current_user.role == 'employer' %}
+      <a class="button button-gold" href="{{ url_for('company.create') }}">Вакансия қосу</a>
+    {% else %}
+      <a class="button button-gold" href="{{ url_for('account.register_company') }}">Компания ретінде тіркелу</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section" id="feedback">
+  <div class="wrap split">
+    <div>
+      <h2>Кері байланыс</h2>
+      <p>Сұрағыңыз немесе ұсынысыңыз болса, жазып қалдырыңыз.</p>
+      {% if site_office %}
+        <p class="big-contact"><a href="tel:{{ site_office.phone|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ site_office.phone }}</a></p>
+        <p><a href="mailto:{{ site_office.email }}">{{ site_office.email }}</a></p>
+        <p>{{ site_office.address }}</p>
+      {% endif %}
+    </div>
+    <form class="panel form" method="post" action="{{ url_for('public.feedback') }}#feedback">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ errors_box(errors) }}
+      <label for="fb-name">Атыңыз *</label>
+      <input id="fb-name" name="name" required minlength="2" maxlength="120" value="{{ form.name }}">
+      <label for="fb-contact">Телефон немесе email *</label>
+      <input id="fb-contact" name="contact" required minlength="5" maxlength="160" value="{{ form.contact }}">
+      <label for="fb-message">Хабарлама *</label>
+      <textarea id="fb-message" name="message" required minlength="5" maxlength="2000" rows="4">{{ form.message }}</textarea>
+      <button class="button" type="submit">Хабарлама жіберу</button>
+    </form>
+  </div>
+</section>
+
+<section class="section section-tint" id="faq">
+  <div class="wrap narrow">
+    <h2>Жиі қойылатын сұрақтар</h2>
+    {% for item in faq %}
+      <details class="faq">
+        <summary>{{ item.q }}</summary>
+        <p>{{ item.a }}</p>
+      </details>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

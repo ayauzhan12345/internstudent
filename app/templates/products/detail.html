@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }}{% endblock %}
+{% block content %}
+<article class="section">
+  <div class="wrap">
+    {% if preview %}<div class="notice notice-info">Алдын ала көру: бұл вакансия әзірге каталогта жарияланбаған.</div>{% endif %}
+    <p><a href="{{ url_for('public.products') }}">Барлық вакансияға оралу</a></p>
+    <div class="detail">
+      <div>
+        <p class="muted">{{ item.company_name }}</p>
+        <h1>{{ item.name }}</h1>
+        <p class="lead">{{ item.summary }}</p>
+        <img class="detail-image" src="{{ item.image_url }}" alt="{{ item.name }} вакансиясының суреті" width="800" height="440">
+        <h2>Сипаттама</h2>
+        {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+        <h2>Ерекшеліктері</h2>
+        <ul class="checklist">{% for feature in features %}<li>{{ feature }}</li>{% endfor %}</ul>
+        <h2>Кімге арналған</h2>
+        <p>{{ item.audience }}</p>
+      </div>
+      <aside class="panel facts">
+        <p class="pay">{{ item.price|money }}</p>
+        <dl>
+          <dt>Қала</dt><dd>{{ item.city }}</dd>
+          <dt>Формат</dt><dd>{{ FORMATS[item.work_format] }}</dd>
+          <dt>Бағыт</dt><dd>{{ CATEGORIES.get(item.category, item.category) }}</dd>
+          <dt>Кеңес алу</dt><dd>{{ item.contact }}</dd>
+        </dl>
+        <a class="button button-wide" href="#apply">Өтінім беру</a>
+        <a class="button button-quiet button-wide" href="{{ url_for('public.survey', product=item.id) }}">Бағалау</a>
+      </aside>
+    </div>
+
+    <section id="apply" class="panel form apply">
+      <h2>Өтінім беру</h2>
+      {% if not current_user %}
+        <p>Өтінім жіберу үшін <a href="{{ url_for('account.login', next=request.path) }}">жүйеге кіріңіз</a> немесе <a href="{{ url_for('account.register') }}">тіркеліңіз</a>.</p>
+      {% elif current_user.role != 'user' %}
+        <p>Өтінімді тек студент аккаунты жібере алады.</p>
+      {% elif application %}
+        <p>Сіз өтінім жібердіңіз. Күйі: <span class="status status-{{ application.status }}">{{ APP_STATUSES[application.status] }}</span></p>
+      {% else %}
+        <form method="post" action="{{ url_for('public.apply', slug=item.slug) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="cover">Өзіңіз туралы және неге осы орынды таңдағаныңыз *</label>
+          <textarea id="cover" name="cover_letter" rows="5" required minlength="20" maxlength="3000"></textarea>
+          <p class="hint">Өтінім жібергенде атыңыз, email, телефоныңыз және кабинеттегі дағдыларыңыз компанияға көрінеді.</p>
+          <button class="button" type="submit">Өтінім жіберу</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</article>
+{% endblock %}
