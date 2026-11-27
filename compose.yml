@@ -1,0 +1,106 @@
+name: internstudent13
+
+x-web-base: &web-base
+  build: ./app
+  restart: unless-stopped
+  environment: &web-env
+    PRIMARY_DB_URL: postgresql://appuser:${POSTGRES_PASSWORD:?Алдымен "sh setup.sh" орындаңыз}@postgres_primary:5432/projectdb
+    STANDBY_DB_URL: postgresql://appuser:${POSTGRES_PASSWORD}@postgres_standby:5432/projectdb
+    SECRET_KEY: ${SECRET_KEY}
+    ADMIN_EMAIL: ${ADMIN_EMAIL}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    GITHUB_URL: ${GITHUB_URL:-}
+    COOKIE_SECURE: "1"
+  expose:
+    - "5000"
+  depends_on:
+    postgres_primary:
+      condition: service_healthy
+    postgres_standby:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+    interval: 5s
+    timeout: 3s
+    retries: 15
+
+services:
+  postgres_primary:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: projectdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REPL_PASSWORD: ${REPL_PASSWORD}
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10",
+              "-c", "max_replication_slots=10", "-c", "wal_keep_size=128MB"]
+    volumes:
+      - primary_data:/var/lib/postgresql/data
+      - ./primary-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U appuser -d projectdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres_standby:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres_primary:
+        condition: service_healthy
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      REPL_PASSWORD: ${REPL_PASSWORD}
+    volumes:
+      - standby_data:/var/lib/postgresql/data
+      - ./standby/setup-standby.sh:/setup-standby.sh:ro
+    entrypoint: ["sh", "/setup-standby.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U appuser -d projectdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    <<: *web-base
+    hostname: web
+
+  web_replica:
+    <<: *web-base
+    hostname: web-replica
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - ./app/static:/srv/static:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      web_replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/nginx-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # 13-лаба: Cloudflare Quick Tunnel. --protocol http2 UDP (QUIC) бұғатталған желіде де қосылады.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --protocol http2 --url http://nginx:8080
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+volumes:
+  primary_data:
+  standby_data:

@@ -1,0 +1,9 @@
+# 10 және 11-лаба скриншоттары үшін: web контейнерін http://localhost:8082 / 8083 арқылы ашу.
+# docker compose -f compose.yml -f compose.dev.yml up -d
+services:
+  web:
+    ports:
+      - "127.0.0.1:8082:5000"
+      - "127.0.0.1:8083:5000"
+    environment:
+      COOKIE_SECURE: "0"
