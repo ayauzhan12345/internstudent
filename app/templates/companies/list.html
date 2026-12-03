@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import company_card, source_note, page_head %}
+{% block title %}Компаниялар{% endblock %}
+{% block content %}
+{{ page_head('Компаниялар және жұмыс орындары', 'Өтінім берместен бұрын қайда жұмыс істейтініңді көр: ғимараттың сырты, іші және жұмыс үстелдері.') }}
+<section class="section">
+  <div class="wrap">
+    {% if companies %}
+      <div class="company-grid">{% for item in companies %}{{ company_card(item) }}{% endfor %}</div>
+    {% else %}
+      <p class="empty">Әзірге жарияланған компания беті жоқ.</p>
+    {% endif %}
+    {{ source_note(source) }}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+<label for="photo">Фото файлы (JPG, PNG, WebP; 8 МБ-қа дейін) *</label>
+<input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required data-photo-input data-max="{{ 8 * 1024 * 1024 }}">
+<img class="upload-preview" alt="Таңдалған фото" hidden>
+<p class="upload-warning" role="alert" hidden></p>
+<label for="kind">Фотода не бар? *</label>
+<select id="kind" name="kind" required>
+  <option value="outside">Сырты: ғимарат, кіреберіс</option>
+  <option value="inside">Іші: бөлмелер, демалыс аймағы</option>
+  <option value="workplace">Жұмыс орны: үстел, жабдық, команда</option>
+</select>
+<label for="caption">Қысқаша сипаттама (кемінде 5 таңба) *</label>
+<input id="caption" name="caption" required minlength="5" maxlength="200" value="{{ caption or '' }}" placeholder="Мысалы: стажёрларға арналған жұмыс үстелдері">

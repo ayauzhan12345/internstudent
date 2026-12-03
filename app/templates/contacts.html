@@ -1,28 +1,41 @@
 {% extends "base.html" %}
-{% from "_macros.html" import source_note %}
+{% from "_macros.html" import source_note, icon, page_head %}
 {% block title %}Байланыс{% endblock %}
 {% block content %}
+{% call page_head('Байланыс', 'Қоңырау шалыңыз, хат жазыңыз немесе кеңсемізге келіңіз.') %}
+  <div class="quick">
+    {% if site_office %}
+      <a class="button button-gold" href="tel:{{ site_office.phone|tel }}">{{ icon('phone') }}{{ site_office.phone }}</a>
+      <a class="button" href="mailto:{{ site_office.email }}">{{ icon('mail') }}Хат жазу</a>
+    {% endif %}
+    <a class="button" href="{{ url_for('public.index', _anchor='feedback') }}">{{ icon('chat') }}Сұрақ жіберу</a>
+  </div>
+{% endcall %}
 <section class="section">
   <div class="wrap">
-    <h1>Байланыс</h1>
-    <p class="lead">Қоңырау шалыңыз, хат жазыңыз немесе <a href="{{ url_for('public.index', _anchor='feedback') }}">кері байланыс формасын</a> толтырыңыз.</p>
-    <p>Жоба коды:
-      {% if github_url %}<a href="{{ github_url }}" rel="noopener" target="_blank">GitHub репозиторийі</a>
-      {% else %}<span class="muted">GitHub сілтемесі әлі қосылмаған (.env файлындағы GITHUB_URL)</span>{% endif %}
-    </p>
     <div class="offices">
       {% for office in offices %}
-        <article class="panel office">
-          <h2>{{ office.name }}</h2>
-          <p>{{ office.address }}</p>
-          <p>Телефон: {{ office.phone or '—' }}<br>Email: {{ office.email or '—' }}</p>
+        <article class="office" data-reveal>
+          <div class="office-info">
+            <h2>{{ office.name }}</h2>
+            {% if office.phone %}<a class="phone-big" href="tel:{{ office.phone|tel }}">{{ office.phone }}</a>{% endif %}
+            <p class="contact-line">{{ icon('pin') }}<span>{{ office.address }}</span></p>
+            {% if office.email %}<p class="contact-line">{{ icon('mail') }}<a href="mailto:{{ office.email }}">{{ office.email }}</a></p>{% endif %}
+            <div class="office-actions">
+              {% if office.phone %}<button class="button button-quiet" type="button" data-copy="{{ office.phone }}" hidden>Нөмірді көшіру</button>{% endif %}
+              <a class="button button-quiet" href="https://www.openstreetmap.org/?mlat={{ office.latitude }}&mlon={{ office.longitude }}#map=15/{{ office.latitude }}/{{ office.longitude }}" rel="noopener" target="_blank">Үлкен картадан ашу</a>
+            </div>
+          </div>
           <iframe title="{{ office.name }} картасы" src="{{ office.map_url }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-          <p><a href="https://www.openstreetmap.org/?mlat={{ office.latitude }}&mlon={{ office.longitude }}#map=15/{{ office.latitude }}/{{ office.longitude }}" rel="noopener" target="_blank">Үлкен картадан ашу</a></p>
         </article>
       {% else %}
         <p class="empty">Кеңсе мекенжайы әлі қосылмаған.</p>
       {% endfor %}
     </div>
+    <p>Жоба коды:
+      {% if github_url %}<a href="{{ github_url }}" rel="noopener" target="_blank">GitHub репозиторийі</a>
+      {% else %}<span class="muted">GitHub сілтемесі әлі қосылмаған (.env файлындағы GITHUB_URL)</span>{% endif %}
+    </p>
     {{ source_note(source) }}
   </div>
 </section>

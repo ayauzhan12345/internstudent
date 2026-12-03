@@ -7,9 +7,32 @@
 {% endmacro %}
 
 
-{% macro vacancy_card(item) %}
-  <article class="vacancy">
-    <img src="{{ item.image_url }}" alt="{{ item.name }} вакансиясының суреті" loading="lazy" width="400" height="220">
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+  {%- if name == 'phone' %}<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>
+  {%- elif name == 'mail' %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
+  {%- elif name == 'pin' %}<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>
+  {%- elif name == 'chat' %}<path d="M4 5h16v11H9l-5 4z"/>
+  {%- elif name == 'left' %}<path d="M15 5l-7 7 7 7"/>
+  {%- elif name == 'right' %}<path d="M9 5l7 7-7 7"/>
+  {%- endif %}</svg>{% endmacro %}
+
+
+{% macro page_head(title, lead='') %}
+  <div class="page-head">
+    <div class="wrap">
+      <div class="page-head-panel">
+        <h1>{{ title }}</h1>
+        {% if lead %}<p>{{ lead }}</p>{% endif %}
+        {% if caller %}{{ caller() }}{% endif %}
+      </div>
+    </div>
+  </div>
+{% endmacro %}
+
+
+{% macro vacancy_card(item, order=0) %}
+  <article class="vacancy" data-reveal data-delay="{{ (order % 3) * 0.1 }}">
+    <div class="vacancy-image"><img src="{{ item.image_url|photo(640, 420) }}" data-fallback="{{ url_for('static', filename='img/' ~ item.category ~ '.svg') }}" alt="" loading="lazy" width="640" height="420"></div>
     <div class="vacancy-body">
       <p class="muted">{{ item.company_name }}</p>
       <h3><a href="{{ url_for('public.product', slug=item.slug) }}">{{ item.name }}</a></h3>
@@ -20,6 +43,28 @@
       </ul>
       <p class="pay">{{ item.price|money }}</p>
     </div>
+  </article>
+{% endmacro %}
+
+
+{# Компания фотосы: үлгі фото сілтемемен, жүктелгені /media/photos/ арқылы #}
+{% macro photo_src(p, width, height=None) -%}
+  {%- if p.url %}{{ p.url|photo(width, height) }}{% else %}{{ url_for('public.photo', photo_id=p.id) }}{% endif -%}
+{%- endmacro %}
+
+
+{% macro company_card(item) %}
+  <article class="company-card">
+    <div class="company-cover">
+      {% if item.photo_id %}
+        <img src="{% if item.photo_url %}{{ item.photo_url|photo(720, 520) }}{% else %}{{ url_for('public.photo', photo_id=item.photo_id) }}{% endif %}" data-fallback="{{ url_for('static', filename='img/hr.svg') }}" alt="" loading="lazy" width="720" height="520">
+        {% if item.is_sample %}<span class="sample">үлгі фото</span>{% endif %}
+      {% else %}
+        <span class="company-letter" aria-hidden="true">{{ item.name[:1]|upper }}</span>
+      {% endif %}
+    </div>
+    <h3><a href="{{ url_for('public.company', slug=item.slug) }}">{{ item.name }}</a></h3>
+    <p class="muted">{% if item.city %}{{ item.city }}, {% endif %}{{ item.vacancies }} ашық вакансия</p>
   </article>
 {% endmacro %}
 

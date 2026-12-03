@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import vacancy_card, source_note %}
+{% from "_macros.html" import vacancy_card, source_note, page_head %}
 {% block title %}Вакансиялар{% endblock %}
 {% block content %}
+{{ page_head('Вакансиялар', 'Бағыт, қала және формат бойынша өзіңізге лайық тәжірибе орнын таңдаңыз.') }}
 <section class="section">
   <div class="wrap">
-    <h1>Вакансиялар</h1>
     <form class="filters panel" method="get">
       <div><label for="q">Іздеу</label><input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Атауы немесе компания"></div>
       <div><label for="category">Бағыт</label>
@@ -23,7 +23,7 @@
     </form>
     {% if items %}
       <p>Табылды: {{ items|length }}</p>
-      <div class="cards">{% for item in items %}{{ vacancy_card(item) }}{% endfor %}</div>
+      <div class="cards">{% for item in items %}{{ vacancy_card(item, loop.index0) }}{% endfor %}</div>
     {% else %}
       <p class="empty">Бұл сүзгі бойынша вакансия табылмады. <a href="{{ url_for('public.products') }}">Сүзгіні тазалау</a></p>
     {% endif %}

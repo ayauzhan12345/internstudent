@@ -3,16 +3,49 @@ import os
 import socket
 
 import psycopg
-from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 import db
 from chatbot import FAQ, find_answer
-from helpers import CATEGORIES, FORMATS, INTENTS, field, login_required, to_int
+from helpers import (CATEGORIES, CATEGORY_IMAGES, FORMATS, HERO_PHOTOS, INTENTS, PHOTO_KINDS, field,
+                     login_required, to_int)
 
 bp = Blueprint("public", __name__)
 
 CARD = ("id, slug, name, summary, company_name, city, work_format, category, price, image_url")
 VISIBLE = "is_active AND moderation = 'approved'"
+
+# Вакансия мен компания бетінің байланысы: иесі бар компания тек өз аккаунтының вакансияларын алады,
+# демо компания тек иесіз вакансияларды атауы бойынша. Сондықтан бөтен атаумен тіркелу ештеңе бермейді.
+COMPANY_VACANCIES = ("(v.owner_id = c.owner_id OR "
+                     "(c.owner_id IS NULL AND v.owner_id IS NULL AND v.company_name = c.name))")
+
+
+def company_cards():
+    """Жарияланған компаниялар: мұқаба фотосы (алдымен сырты) және ашық вакансия саны."""
+    return db.read(
+        "SELECT c.slug, c.name, c.city, cover.id AS photo_id, cover.url AS photo_url, cover.is_sample, "
+        "(SELECT count(*) FROM products v WHERE v.is_active AND v.moderation = 'approved' "
+        f"AND {COMPANY_VACANCIES}) AS vacancies "
+        "FROM companies c LEFT JOIN LATERAL (SELECT id, url, is_sample FROM company_photos p "
+        "WHERE p.company_id = c.id AND p.moderation = 'approved' "
+        "ORDER BY (p.kind = 'outside') DESC, p.id LIMIT 1) cover ON true "
+        "WHERE c.moderation = 'approved' ORDER BY vacancies DESC, c.name")
+
+
+def _company_of(item):
+    """Вакансияның жарияланған компания беті (болмаса None)."""
+    if item["owner_id"]:
+        where, value = "owner_id = %s", item["owner_id"]
+    else:
+        where, value = "owner_id IS NULL AND name = %s", item["company_name"]
+    return db.first(db.read(f"SELECT id, slug, name, address FROM companies "
+                            f"WHERE {where} AND moderation = 'approved'", (value,)))
+
+
+def _by_kind(photos):
+    order = list(PHOTO_KINDS)
+    return sorted(photos, key=lambda p: (order.index(p["kind"]), p["id"]))
 
 
 def _home(form=None, errors=None, status=200):
@@ -20,7 +53,11 @@ def _home(form=None, errors=None, status=200):
     stats = db.first(db.read(
         f"SELECT count(*) AS vacancies, count(DISTINCT company_name) AS companies, "
         f"count(DISTINCT city) AS cities FROM products WHERE {VISIBLE}"))
+    counts = {row["category"]: row["n"] for row in db.read(
+        f"SELECT category, count(*) AS n FROM products WHERE {VISIBLE} GROUP BY category")}
     return render_template("index.html", vacancies=vacancies, stats=stats, source=g.read_source,
+                           companies=company_cards(), category_counts=counts, hero=HERO_PHOTOS,
+                           category_images=CATEGORY_IMAGES,
                            form=form or {}, errors=errors or [], faq=FAQ), status
 
 
@@ -92,7 +129,13 @@ def product(slug):
         application = db.first(db.primary(
             "SELECT status FROM applications WHERE user_id = %s AND product_id = %s",
             (g.user["id"], item["id"])))
+    company, photos = _company_of(item), []
+    if company:
+        photos = _by_kind(db.read(
+            "SELECT DISTINCT ON (kind) id, kind, caption, url, is_sample FROM company_photos "
+            "WHERE company_id = %s AND moderation = 'approved' ORDER BY kind, id", (company["id"],)))
     return render_template("products/detail.html", item=item, preview=preview, application=application,
+                           company=company, photos=photos,
                            features=[f.strip() for f in item["features"].split("\n") if f.strip()],
                            paragraphs=[p.strip() for p in item["description"].split("\n\n") if p.strip()])
 
@@ -116,6 +159,58 @@ def apply(slug):
     else:
         flash("Бұл вакансияға өтінім бұрын жіберілген.", "info")
     return redirect(url_for("public.product", slug=item["slug"], _anchor="apply"))
+
+
+@bp.get("/companies")
+def companies():
+    return render_template("companies/list.html", companies=company_cards(), source=g.read_source)
+
+
+@bp.get("/companies/<slug>")
+def company(slug):
+    if "\x00" in slug:
+        abort(404)
+    item = db.first(db.read("SELECT * FROM companies WHERE slug = %s", (slug,)))
+    query = db.read
+    insider = False
+    if g.user and g.user["role"] in ("admin", "employer"):
+        # иесі мен әкімші жарияланбаған нәрсені де көреді (primary: жаңа жазба бірден шығады)
+        fresh = db.first(db.primary("SELECT * FROM companies WHERE slug = %s", (slug,)))
+        if fresh and (g.user["role"] == "admin" or fresh["owner_id"] == g.user["id"]):
+            item, query, insider = fresh, db.primary, True
+    if item is None or (item["moderation"] != "approved" and not insider):
+        abort(404)
+    only_public = "" if insider else "AND moderation = 'approved' "
+    photos = _by_kind(query(
+        "SELECT id, kind, caption, url, is_sample, moderation FROM company_photos "
+        f"WHERE company_id = %s {only_public}ORDER BY id", (item["id"],)))
+    if item["owner_id"]:
+        where, params = "owner_id = %s", (item["owner_id"],)
+    else:
+        where, params = "owner_id IS NULL AND company_name = %s", (item["name"],)
+    vacancies = query(f"SELECT {CARD} FROM products WHERE {where} AND {VISIBLE} ORDER BY created_at DESC",
+                      params)
+    return render_template("companies/detail.html", company=item, photos=photos, vacancies=vacancies,
+                           amenities=[a.strip() for a in item["amenities"].split("\n") if a.strip()],
+                           preview=item["moderation"] != "approved")
+
+
+@bp.get("/media/photos/<int:photo_id>")
+def photo(photo_id):
+    """Жүктелген фотоны беру. Жарияланбағанын тек иесі мен әкімші көреді."""
+    row = db.first(db.primary(
+        "SELECT p.data, p.moderation, c.moderation AS company_moderation, c.owner_id "
+        "FROM company_photos p JOIN companies c ON c.id = p.company_id "
+        "WHERE p.id = %s AND p.data IS NOT NULL", (photo_id,)))
+    if row is None:
+        abort(404)
+    public = row["moderation"] == "approved" and row["company_moderation"] == "approved"
+    if not public and not (g.user and (g.user["role"] == "admin" or g.user["id"] == row["owner_id"])):
+        abort(404)
+    response = Response(bytes(row["data"]), mimetype="image/jpeg")
+    response.headers["Cache-Control"] = "public, max-age=3600" if public else "private, no-store"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return response
 
 
 @bp.route("/survey", methods=["GET", "POST"])
@@ -186,7 +281,9 @@ def chat():
                               "біздің қызметкер жауап береді.", feedback=True)
     answer = item["a"]
     if item.get("contacts"):
-        office = db.first(db.read("SELECT address, phone, email FROM offices ORDER BY id LIMIT 1"))
-        if office:
-            answer = f"Телефон: {office['phone']}\nEmail: {office['email']}\nМекенжай: {office['address']}"
+        offices = db.read("SELECT name, address, phone, email FROM offices ORDER BY id")
+        if offices:
+            answer = "\n\n".join(
+                f"{o['name']}\nТелефон: {o['phone'] or '—'}\nEmail: {o['email'] or '—'}\nМекенжай: {o['address']}"
+                for o in offices)
     return jsonify(answer=answer)

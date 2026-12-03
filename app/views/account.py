@@ -110,6 +110,8 @@ def cabinet():
                 # атау өзгерсе, вакансиялар қайта тексеруден өтеді
                 db.primary("UPDATE products SET company_name = %s, moderation = 'pending' WHERE owner_id = %s",
                            (data["company_name"], g.user["id"]))
+                db.primary("UPDATE companies SET name = %s, moderation = 'pending' WHERE owner_id = %s",
+                           (data["company_name"], g.user["id"]))
             flash("Профиль сақталды.", "success")
         return redirect(url_for("account.cabinet"))
     applications = db.primary(

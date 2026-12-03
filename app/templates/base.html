@@ -1,25 +1,38 @@
+{%- from "_macros.html" import icon -%}
 <!DOCTYPE html>
 <html lang="kk">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#0a1f44">
   <title>{% block title %}Студенттерге тәжірибе орындары{% endblock %} | InternStudent</title>
   <meta name="description" content="InternStudent: студенттер мен компанияларды байланыстыратын тәжірибе платформасы.">
-  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg', v=asset_v) }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/montserrat.woff') }}" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_v) }}">
 </head>
 <body>
   <a class="skip" href="#main">Мазмұнға өту</a>
+
+  {% if site_office %}
+    <div class="topstrip">
+      <div class="wrap topstrip-row">
+        {% if site_office.phone %}<a href="tel:{{ site_office.phone|tel }}">{{ icon('phone') }}<span>{{ site_office.phone }}</span></a>{% endif %}
+        {% if site_office.email %}<a class="topstrip-email" href="mailto:{{ site_office.email }}" aria-label="Email: {{ site_office.email }}">{{ icon('mail') }}<span>{{ site_office.email }}</span></a>{% endif %}
+        <a class="topstrip-address" href="{{ url_for('public.contacts') }}">{{ icon('pin') }}<span>{{ site_office.address }}</span></a>
+      </div>
+    </div>
+  {% endif %}
+
   <header class="topbar">
     <div class="wrap topbar-row">
       <a class="logo" href="{{ url_for('public.index') }}"><span class="logo-mark" aria-hidden="true">IS</span>InternStudent</a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Мәзір</button>
       <nav id="menu" class="menu" aria-label="Негізгі мәзір">
-        <a href="{{ url_for('public.products') }}">Вакансиялар</a>
-        <a href="{{ url_for('public.about') }}">Жоба туралы</a>
-        <a href="{{ url_for('public.survey') }}">Сауалнама</a>
-        <a href="{{ url_for('public.contacts') }}">Байланыс</a>
+        {% for endpoint, label in [('public.products', 'Вакансиялар'), ('public.companies', 'Компаниялар'), ('public.about', 'Жоба туралы'), ('public.survey', 'Сауалнама'), ('public.contacts', 'Байланыс')] %}
+          <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
         <span class="menu-gap"></span>
         {% if current_user %}
           {% if current_user.role == 'admin' %}<a href="{{ url_for('admin.dashboard') }}">Админ панелі</a>{% endif %}
@@ -49,32 +62,36 @@
   </main>
 
   <footer class="footer">
-    <div class="wrap footer-grid">
-      <div>
-        <p class="logo logo-light"><span class="logo-mark" aria-hidden="true">IS</span>InternStudent</p>
-        <p>Студенттер мен компанияларды байланыстыратын тәжірибе платформасы. Оқу жобасы (MVP).</p>
+    <div class="wrap">
+      <div class="footer-top">
+        <div>
+          <p class="logo logo-light"><span class="logo-mark" aria-hidden="true">IS</span>InternStudent</p>
+          <p>Студенттер мен компанияларды байланыстыратын тәжірибе платформасы.</p>
+        </div>
+        <nav class="footer-links" aria-label="Төменгі мәзір">
+          <a href="{{ url_for('public.products') }}">Вакансиялар</a>
+          <a href="{{ url_for('public.companies') }}">Жұмыс орындары</a>
+          <a href="{{ url_for('account.register_company') }}">Компанияларға</a>
+          <a href="{{ url_for('public.index', _anchor='faq') }}">Жиі қойылатын сұрақтар</a>
+          <a href="{{ url_for('public.index', _anchor='feedback') }}">Кері байланыс</a>
+          <a href="{{ url_for('public.contacts') }}">Байланыс</a>
+        </nav>
       </div>
-      <div>
-        <h2>Байланыс</h2>
-        {% if site_office %}
-          <p><a href="tel:{{ site_office.phone|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ site_office.phone }}</a></p>
-          <p><a href="mailto:{{ site_office.email }}">{{ site_office.email }}</a></p>
-          <p>{{ site_office.address }}</p>
-        {% else %}
-          <p><a href="{{ url_for('public.contacts') }}">Байланыс беті</a></p>
-        {% endif %}
+      <div class="footer-grid">
+        {% for office in site_offices %}
+          <div>
+            <h2>{{ office.name }}</h2>
+            <p class="contact-line">{{ icon('pin') }}<span>{{ office.address }}</span></p>
+            {% if office.phone %}<p class="contact-line">{{ icon('phone') }}<a class="footer-phone" href="tel:{{ office.phone|tel }}">{{ office.phone }}</a></p>{% endif %}
+            {% if office.email %}<p class="contact-line">{{ icon('mail') }}<a href="mailto:{{ office.email }}">{{ office.email }}</a></p>{% endif %}
+          </div>
+        {% endfor %}
       </div>
-      <div>
-        <h2>Бөлімдер</h2>
-        <p><a href="{{ url_for('public.products') }}">Вакансиялар</a></p>
-        <p><a href="{{ url_for('account.register_company') }}">Компанияларға</a></p>
-        <p><a href="{{ url_for('public.index', _anchor='faq') }}">Жиі қойылатын сұрақтар</a></p>
-        <p><a href="{{ url_for('public.index', _anchor='feedback') }}">Кері байланыс</a></p>
-      </div>
+      <p class="footer-bottom">© 2026 InternStudent. Оқу жобасы (MVP).</p>
     </div>
   </footer>
 
-  <button class="chat-toggle" type="button" aria-expanded="false" aria-controls="chat">Сұрақ қою</button>
+  <button class="chat-toggle" type="button" aria-expanded="false" aria-controls="chat">{{ icon('chat') }}Сұрақ қою</button>
   <section id="chat" class="chat" hidden aria-label="Сайт көмекшісі">
     <header>
       <div><strong>Көмекші</strong><span>Автоматты жауаптар</span></div>

@@ -1,40 +1,86 @@
 {% extends "base.html" %}
-{% from "_macros.html" import errors_box, vacancy_card, source_note %}
+{% from "_macros.html" import errors_box, vacancy_card, company_card, source_note, icon %}
 {% block content %}
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <h1>Алғашқы тәжірибеңді осы жерден тап</h1>
-      <p class="lead">InternStudent студенттерге тәжірибе орнын табуға, компанияларға болашақ маманын көруге көмектеседі. Өтінім бер де, жауабын жеке кабинетіңнен бақыла.</p>
-      <form class="search" action="{{ url_for('public.products') }}" method="get" role="search">
-        <label class="sr-only" for="q">Мамандық немесе компания</label>
-        <input id="q" name="q" type="search" placeholder="Мысалы: Python, дизайн, маркетинг">
-        <button class="button" type="submit">Вакансия іздеу</button>
-      </form>
-      <p class="stats">Қазір ашық: <b>{{ stats.vacancies }}</b> вакансия, <b>{{ stats.companies }}</b> компания, <b>{{ stats.cities }}</b> қала</p>
-    </div>
-    <div class="pass-holder" aria-hidden="true">
-      <div class="lanyard"></div>
-      <div class="pass">
-        <div class="pass-clip"></div>
-        <p class="pass-org">InternStudent</p>
-        <div class="pass-photo">{{ (current_user.full_name[:1] if current_user else 'С')|upper }}</div>
-        <p class="pass-name">{{ current_user.full_name if current_user else 'Сіздің атыңыз' }}</p>
-        <p class="pass-role">Тәжірибеден өтуші</p>
-        <div class="pass-code"></div>
+  <div class="wrap hero-head">
+    <h1><span class="line"><span>Алғашқы тәжірибеңді</span></span> <span class="line"><span>осы жерден тап</span></span></h1>
+    <p class="lead">Вакансияны таңда, компанияның жұмыс орнын алдын ала көр, өтінім бер де, жауабын жеке кабинетіңнен бақыла.</p>
+    <form class="search" action="{{ url_for('public.products') }}" method="get" role="search">
+      <label class="sr-only" for="q">Мамандық немесе компания</label>
+      <input id="q" name="q" type="search" placeholder="Мысалы: Python, дизайн, маркетинг">
+      <button class="button" type="submit">Вакансия іздеу</button>
+    </form>
+  </div>
+
+  <div class="wrap hero-gallery">
+    <figure class="hero-photo hero-side">
+      <img src="{{ hero.side|photo(640, 860) }}" data-fallback="{{ url_for('static', filename='img/hr.svg') }}" alt="Ноутбук басында сөйлесіп отырған студенттер" width="640" height="860">
+    </figure>
+    <figure class="hero-photo hero-main">
+      <img src="{{ hero.main|photo(1200, 920) }}" data-fallback="{{ url_for('static', filename='img/it.svg') }}" alt="Бір ноутбуктің жанында жұмыс істеп жатқан жас команда" width="1200" height="920">
+    </figure>
+    <div class="pass-holder">
+      <div class="pass-drop">
+        <div class="pass-swing">
+          <div class="lanyard" aria-hidden="true"></div>
+          <button class="pass" type="button" aria-pressed="false" aria-label="Бейджді аудару: артында кеңсе байланысы">
+            <span class="pass-face pass-front">
+              <span class="pass-clip"></span>
+              <span class="pass-org">InternStudent</span>
+              <span class="pass-photo">{{ (current_user.full_name[:1] if current_user else 'С')|upper }}</span>
+              <span class="pass-name">{{ current_user.full_name if current_user else 'Сіздің атыңыз' }}</span>
+              <span class="pass-role">Тәжірибеден өтуші</span>
+              <span class="pass-code"></span>
+            </span>
+            <span class="pass-face pass-back">
+              <span class="pass-org">InternStudent</span>
+              {% if site_office %}
+                <span>{{ site_office.name }}</span>
+                <span class="pass-phone">{{ site_office.phone }}</span>
+                <span>{{ site_office.email }}</span>
+                <span class="pass-role">{{ site_office.address }}</span>
+              {% else %}
+                <span>Байланыс беті арқылы жазыңыз</span>
+              {% endif %}
+            </span>
+          </button>
+        </div>
       </div>
+      <p class="pass-hint">Бейджді басып, аударып көріңіз</p>
     </div>
   </div>
+
+  <dl class="wrap numbers-band">
+    <div><dt>ашық вакансия</dt><dd data-count="{{ stats.vacancies }}">{{ stats.vacancies }}</dd></div>
+    <div><dt>компания</dt><dd data-count="{{ stats.companies }}">{{ stats.companies }}</dd></div>
+    <div><dt>қала</dt><dd data-count="{{ stats.cities }}">{{ stats.cities }}</dd></div>
+  </dl>
 </section>
 
 <section class="section">
   <div class="wrap">
+    <h2 class="center">Бағытыңды таңда</h2>
+    <ul class="category-tiles">
+      {% for key, label in CATEGORIES.items() %}
+        <li>
+          <a href="{{ url_for('public.products', category=key) }}">
+            <img src="{{ category_images[key]|photo(560, 400) }}" data-fallback="{{ url_for('static', filename='img/' ~ key ~ '.svg') }}" alt="" loading="lazy" width="560" height="400">
+            <span class="tile-text"><strong>{{ label }}</strong><span>{{ category_counts.get(key, 0) }} вакансия</span></span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="section section-tint">
+  <div class="wrap">
     <div class="section-head">
       <h2>Жаңа вакансиялар</h2>
-      <a href="{{ url_for('public.products') }}">Барлық вакансия</a>
+      <a class="button button-quiet" href="{{ url_for('public.products') }}">Барлық вакансия</a>
     </div>
     {% if vacancies %}
-      <div class="cards">{% for item in vacancies %}{{ vacancy_card(item) }}{% endfor %}</div>
+      <div class="cards">{% for item in vacancies %}{{ vacancy_card(item, loop.index0) }}{% endfor %}</div>
     {% else %}
       <p class="empty">Әзірге жарияланған вакансия жоқ.</p>
     {% endif %}
@@ -42,51 +88,110 @@
   </div>
 </section>
 
+{% if companies %}
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Жұмыс орнын алдын ала көр</h2>
+        <p class="muted">Әр компанияның ғимараты, іші және жұмыс орындары.</p>
+      </div>
+      <div class="carousel-buttons" hidden>
+        <button type="button" class="round" data-slide="-1" aria-label="Алдыңғы компаниялар">{{ icon('left') }}</button>
+        <button type="button" class="round" data-slide="1" aria-label="Келесі компаниялар">{{ icon('right') }}</button>
+      </div>
+    </div>
+    <div class="carousel" tabindex="0" role="group" aria-label="Компаниялардың жұмыс орындары">
+      {% for item in companies %}{{ company_card(item) }}{% endfor %}
+    </div>
+    <p><a href="{{ url_for('public.companies') }}">Барлық компанияны көру</a></p>
+  </div>
+</section>
+{% endif %}
+
 <section class="section section-tint">
   <div class="wrap">
     <h2>Тәжірибеге үш қадам</h2>
     <ol class="steps">
-      <li><h3>Тіркеліңіз</h3><p>Кабинетте университетіңіз бен дағдыларыңызды бір рет толтырыңыз.</p></li>
-      <li><h3>Өтінім жіберіңіз</h3><p>Қала, бағыт және формат бойынша орын таңдап, өзіңіз туралы қысқаша жазыңыз.</p></li>
-      <li><h3>Жауапты бақылаңыз</h3><p>Компания өтінім күйін өзгерткенде, оны жеке кабинеттен көресіз.</p></li>
+      <li data-reveal><h3>Тіркеліңіз</h3><p>Кабинетте университетіңіз бен дағдыларыңызды бір рет толтырыңыз.</p></li>
+      <li data-reveal data-delay=".25"><h3>Өтінім жіберіңіз</h3><p>Қала, бағыт және формат бойынша орын таңдап, өзіңіз туралы қысқаша жазыңыз.</p></li>
+      <li data-reveal data-delay=".5"><h3>Жауапты бақылаңыз</h3><p>Компания өтінім күйін өзгерткенде, оны жеке кабинеттен көресіз.</p></li>
     </ol>
   </div>
 </section>
 
 <section class="section">
-  <div class="wrap benefits">
-    <h2>Неге InternStudent</h2>
-    <dl>
-      <div><dt>Тек студенттерге арналған орындар</dt><dd>Әр вакансияда кімге арналғаны, ұзақтығы және төлемі ашық жазылады.</dd></div>
-      <div><dt>Тексерілген жарияланымдар</dt><dd>Компания вакансиясы каталогқа шықпас бұрын әкімші тексеруінен өтеді.</dd></div>
-      <div><dt>Өтінім жоғалып кетпейді</dt><dd>Жіберілді, қаралуда, қабылданды немесе бас тартылды: күйі әрдайым көрінеді.</dd></div>
-    </dl>
-  </div>
-</section>
-
-<section class="company-band">
-  <div class="wrap company-band-row">
-    <div>
-      <h2>Компаниясыз ба?</h2>
-      <p>Тіркеліп, тәжірибе орнын жариялаңыз және студенттердің өтінімдерін бір кабинетте қараңыз.</p>
+  <div class="wrap why">
+    <div class="benefits">
+      <h2>Неге InternStudent</h2>
+      <dl>
+        <div data-reveal><dt>Тек студенттерге арналған орындар</dt><dd>Әр вакансияда кімге арналғаны, ұзақтығы және төлемі ашық жазылады.</dd></div>
+        <div data-reveal><dt>Тексерілген жарияланымдар</dt><dd>Компания вакансиясы каталогқа шықпас бұрын әкімші тексеруінен өтеді.</dd></div>
+        <div data-reveal><dt>Өтінім жоғалып кетпейді</dt><dd>Жіберілді, қаралуда, қабылданды немесе бас тартылды: күйі әрдайым көрінеді.</dd></div>
+      </dl>
     </div>
-    {% if current_user and current_user.role == 'employer' %}
-      <a class="button button-gold" href="{{ url_for('company.create') }}">Вакансия қосу</a>
-    {% else %}
-      <a class="button button-gold" href="{{ url_for('account.register_company') }}">Компания ретінде тіркелу</a>
-    {% endif %}
+    <div class="track">
+      <h3>Өтінім күйі қалай көрінеді</h3>
+      <p>Мысал: жеке кабинеттегі бір өтінімнің жолы</p>
+      <ol>
+        <li>Жіберілді<span>Өтініміңіз компанияға жетті</span></li>
+        <li>Қаралуда<span>Компания профиліңізді оқып жатыр</span></li>
+        <li>Қабылданды<span>Жауап жеке кабинетте көрінеді</span></li>
+      </ol>
+    </div>
   </div>
 </section>
 
-<section class="section" id="feedback">
+<section class="section">
+  <div class="wrap">
+    <div class="company-band">
+      <div class="company-band-text">
+        <h2>Компаниясыз ба?</h2>
+        <p>Тәжірибе орнын жариялаңыз, кеңсеңіздің фотоларын жүктеңіз және студенттердің өтінімдерін бір кабинетте қараңыз.</p>
+        {% if current_user and current_user.role == 'employer' %}
+          <div class="band-actions">
+            <a class="button button-gold" href="{{ url_for('company.create') }}">Вакансия қосу</a>
+            <a class="button button-outline-light" href="{{ url_for('company.workplace') }}">Фото жүктеу</a>
+          </div>
+        {% else %}
+          <a class="button button-gold" href="{{ url_for('account.register_company') }}">Компания ретінде тіркелу</a>
+        {% endif %}
+      </div>
+      <img src="{{ hero.company|photo(900, 640) }}" data-fallback="{{ url_for('static', filename='img/hr.svg') }}" alt="" loading="lazy" width="900" height="640">
+    </div>
+  </div>
+</section>
+
+{% if site_offices %}
+<section class="section" id="offices">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Біздің кеңселер</h2>
+      <a class="button button-quiet" href="{{ url_for('public.contacts') }}">Картадан көру</a>
+    </div>
+    <div class="office-list">
+      {% for office in site_offices %}
+        <div class="office-item" data-reveal data-delay="{{ loop.index0 * 0.1 }}">
+          <h3>{{ office.name }}</h3>
+          {% if office.phone %}<a class="phone-big" href="tel:{{ office.phone|tel }}">{{ office.phone }}</a>{% endif %}
+          <p class="contact-line">{{ icon('pin') }}<span>{{ office.address }}</span></p>
+          {% if office.email %}<p class="contact-line">{{ icon('mail') }}<a href="mailto:{{ office.email }}">{{ office.email }}</a></p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section section-tint" id="feedback">
   <div class="wrap split">
     <div>
       <h2>Кері байланыс</h2>
       <p>Сұрағыңыз немесе ұсынысыңыз болса, жазып қалдырыңыз.</p>
       {% if site_office %}
-        <p class="big-contact"><a href="tel:{{ site_office.phone|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}">{{ site_office.phone }}</a></p>
-        <p><a href="mailto:{{ site_office.email }}">{{ site_office.email }}</a></p>
-        <p>{{ site_office.address }}</p>
+        <p class="big-contact"><a class="phone-big" href="tel:{{ site_office.phone|tel }}">{{ site_office.phone }}</a></p>
+        <p class="contact-line">{{ icon('mail') }}<a href="mailto:{{ site_office.email }}">{{ site_office.email }}</a></p>
+        <p class="contact-line">{{ icon('pin') }}<span>{{ site_office.address }}</span></p>
       {% endif %}
     </div>
     <form class="panel form" method="post" action="{{ url_for('public.feedback') }}#feedback">
@@ -103,11 +208,11 @@
   </div>
 </section>
 
-<section class="section section-tint" id="faq">
+<section class="section" id="faq">
   <div class="wrap narrow">
     <h2>Жиі қойылатын сұрақтар</h2>
     {% for item in faq %}
-      <details class="faq">
+      <details class="faq" name="faq">
         <summary>{{ item.q }}</summary>
         <p>{{ item.a }}</p>
       </details>

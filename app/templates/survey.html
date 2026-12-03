@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import errors_box %}
+{% from "_macros.html" import errors_box, page_head %}
 {% block title %}Сауалнама{% endblock %}
 {% block content %}
+{{ page_head('Сауалнама', 'Вакансияны бағалаңыз. Жауаптарыңыз платформаны жақсартуға көмектеседі.') }}
 <section class="section">
   <div class="wrap narrow">
-    <h1>Сауалнама</h1>
-    <p class="lead">Вакансияны бағалаңыз. Жауаптарыңыз платформаны жақсартуға көмектеседі.</p>
     <form class="panel form" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ errors_box(errors) }}

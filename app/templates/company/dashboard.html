@@ -5,7 +5,10 @@
   <div class="wrap">
     <div class="section-head">
       <h1>{{ current_user.company_name }}</h1>
-      <a class="button" href="{{ url_for('company.create') }}">Вакансия қосу</a>
+      <div class="head-actions">
+        <a class="button button-quiet" href="{{ url_for('company.workplace') }}">Жұмыс орны және фотолар</a>
+        <a class="button" href="{{ url_for('company.create') }}">Вакансия қосу</a>
+      </div>
     </div>
     <h2>Менің вакансияларым</h2>
     {% if vacancies %}

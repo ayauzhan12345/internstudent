@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import errors_box, photo_src %}
+{% block title %}Жұмыс орны{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <p><a href="{{ url_for('company.dashboard') }}">Компания кабинетіне оралу</a></p>
+    <div class="section-head">
+      <h1>Жұмыс орны</h1>
+      {% if company %}<a class="button button-quiet" href="{{ url_for('public.company', slug=company.slug) }}">Бетті көру</a>{% endif %}
+    </div>
+    <p class="lead">Студенттер өтінім берместен бұрын кеңсеңізді көреді. Алдымен мәліметті толтырып, содан кейін ғимараттың сыртын, ішін және жұмыс орындарын жүктеңіз.</p>
+    {% if company %}
+      <p>Бет күйі: <span class="status status-{{ company.moderation }}">{{ MODERATION[company.moderation] }}</span>
+      {% if company.moderation == 'pending' %}<span class="muted">Әкімші мақұлдағанша бет басқаларға көрінбейді.</span>{% endif %}</p>
+    {% endif %}
+
+    <div class="split split-top">
+      <form class="panel form" method="post">
+        <h2>Мәліметтер</h2>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ errors_box(errors) }}
+        <label for="city">Қала *</label>
+        <input id="city" name="city" required minlength="2" maxlength="80" value="{{ form.city or '' }}">
+        <label for="address">Мекенжай *</label>
+        <input id="address" name="address" required minlength="5" maxlength="240" value="{{ form.address or '' }}">
+        <label for="hours">Жұмыс уақыты</label>
+        <input id="hours" name="hours" maxlength="120" value="{{ form.hours or '' }}" placeholder="Дүйсенбі–жұма, 09:00–18:00">
+        <label for="about">Компания туралы (кемінде 20 таңба) *</label>
+        <textarea id="about" name="about" rows="5" required minlength="20" maxlength="2000">{{ form.about or '' }}</textarea>
+        <label for="amenities">Жұмыс орнында не бар (әрқайсысы бөлек жолда)</label>
+        <textarea id="amenities" name="amenities" rows="4" maxlength="800">{{ form.amenities or '' }}</textarea>
+        <button class="button" type="submit">Мәліметті сақтау</button>
+      </form>
+
+      <form class="panel form" method="post" action="{{ url_for('company.photo_add') }}#photos" enctype="multipart/form-data">
+        <h2>Фото жүктеу</h2>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ errors_box(photo_errors) }}
+        {% include "company/_photo_form.html" %}
+        <p class="hint">Тек өзіңіз түсірген немесе пайдалануға құқығыңыз бар фотоны жүктеңіз. Адамдар түсірілсе, олардың келісімін алыңыз. Фотодағы орналасқан жер деректері автоматты түрде өшіріледі.</p>
+        <button class="button" type="submit">Фотоны жүктеу</button>
+      </form>
+    </div>
+
+    <h2 id="photos">Менің фотоларым ({{ photos|length }} / {{ max_photos }})</h2>
+    {% if photos %}
+      <div class="photo-manage">
+        {% for p in photos %}
+          <figure class="panel">
+            <img src="{{ photo_src(p, 480, 360) }}" alt="{{ p.caption }}" loading="lazy" width="480" height="360">
+            <figcaption>
+              <strong>{{ PHOTO_KINDS[p.kind] }}</strong>
+              <span>{{ p.caption }}</span>
+              <span class="status status-{{ p.moderation }}">{{ MODERATION[p.moderation] }}</span>
+            </figcaption>
+            <form method="post" action="{{ url_for('company.photo_delete', photo_id=p.id) }}" data-confirm="Фотоны өшіресіз бе?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link-danger" type="submit">Өшіру</button>
+            </form>
+          </figure>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Фото әлі жоқ. Алдымен ғимараттың сыртқы көрінісін жүктеп көріңіз.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

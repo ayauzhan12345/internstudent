@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% from "_macros.html" import page_head %}
 {% block title %}Жоба туралы{% endblock %}
 {% block content %}
+{{ page_head('Жоба туралы', profile.project_name if profile else '') }}
 <section class="section">
   <div class="wrap narrow prose">
-    <h1>Жоба туралы</h1>
     {% if profile %}
-      <p class="lead">{{ profile.project_name }}</p>
       <h2>Мәселе және шешім</h2>
       <p class="pre">{{ profile.problem_solution }}</p>
       <h2>Кімге арналған</h2>

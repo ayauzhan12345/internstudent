@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vacancy_card, photo_src, page_head %}
+{% block title %}{{ company.name }}{% endblock %}
+{% block content %}
+{{ page_head(company.name, (company.city ~ ' қаласы. ' if company.city else '') ~ 'Жұмыс орны, компания туралы мәлімет және ашық вакансиялар.') }}
+<section class="section">
+  <div class="wrap">
+    {% if preview %}<div class="notice notice-info">Алдын ала көру: бұл бет әзірге жарияланбаған ({{ MODERATION[company.moderation]|lower }}).</div>{% endif %}
+
+    {% if photos %}
+      <div class="gallery-filter" hidden role="group" aria-label="Фото түрі">
+        <button type="button" data-kind="" aria-pressed="true">Барлығы</button>
+        {% for key, label in PHOTO_KINDS.items() %}
+          {% if photos|selectattr('kind', 'equalto', key)|list %}<button type="button" data-kind="{{ key }}" aria-pressed="false">{{ label }}</button>{% endif %}
+        {% endfor %}
+      </div>
+      <div class="gallery {{ 'gallery-mosaic' if photos|length >= 3 }}">
+        {% for p in photos %}
+          <figure data-kind="{{ p.kind }}">
+            <a href="{{ photo_src(p, 1600) }}" data-lightbox data-caption="{{ PHOTO_KINDS[p.kind] }}: {{ p.caption }}">
+              <img src="{{ photo_src(p, 1100, 800) }}" data-fallback="{{ url_for('static', filename='img/hr.svg') }}" alt="{{ p.caption }}" loading="{{ 'eager' if loop.first else 'lazy' }}" width="1100" height="800">
+            </a>
+            <figcaption>
+              <strong>{{ PHOTO_KINDS[p.kind] }}</strong>
+              <span>{{ p.caption }}</span>
+              {% if p.is_sample %}<span class="sample">үлгі фото</span>{% endif %}
+              {% if p.moderation != 'approved' %}<span class="status status-{{ p.moderation }}">{{ MODERATION[p.moderation] }}</span>{% endif %}
+            </figcaption>
+          </figure>
+        {% endfor %}
+      </div>
+      {% if photos|selectattr('is_sample')|list %}
+        <p class="source-note">«Үлгі фото» деп белгіленген суреттер Unsplash сайтынан алынған және нақты компанияға тиесілі емес.</p>
+      {% endif %}
+    {% else %}
+      <p class="empty">Компания жұмыс орнының фотоларын әлі жүктемеген.</p>
+    {% endif %}
+
+    <div class="detail company-info">
+      <div>
+        <h2>Компания туралы</h2>
+        {% if company.about %}<p class="pre">{{ company.about }}</p>{% else %}<p class="muted">Мәлімет әлі толтырылмаған.</p>{% endif %}
+        {% if amenities %}
+          <h2>Жұмыс орнында не бар</h2>
+          <ul class="checklist">{% for line in amenities %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+      <aside class="panel facts">
+        <dl>
+          {% if company.city %}<dt>Қала</dt><dd>{{ company.city }}</dd>{% endif %}
+          {% if company.address %}<dt>Мекенжай</dt><dd>{{ company.address }}</dd>{% endif %}
+          {% if company.hours %}<dt>Жұмыс уақыты</dt><dd>{{ company.hours }}</dd>{% endif %}
+          <dt>Ашық вакансия</dt><dd>{{ vacancies|length }}</dd>
+        </dl>
+        {% if vacancies %}<a class="button button-wide" href="#vacancies">Вакансияларды көру</a>{% endif %}
+        {% if current_user and current_user.role == 'employer' and current_user.id == company.owner_id %}
+          <a class="button button-quiet button-wide" href="{{ url_for('company.workplace') }}">Өңдеу</a>
+        {% endif %}
+      </aside>
+    </div>
+
+    {% if vacancies %}
+      <h2 id="vacancies">Ашық вакансиялар</h2>
+      <div class="cards">{% for item in vacancies %}{{ vacancy_card(item, loop.index0) }}{% endfor %}</div>
+    {% endif %}
+    <p><a href="{{ url_for('public.companies') }}">Барлық компанияға оралу</a></p>
+  </div>
+</section>
+{% endblock %}

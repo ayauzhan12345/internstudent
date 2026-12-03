@@ -7,6 +7,7 @@
   <a href="{{ url_for('admin.products') }}"><b>{{ counts.products }}</b>вакансия</a>
   <a href="{{ url_for('admin.products') }}" class="{{ 'attention' if counts.pending }}"><b>{{ counts.pending }}</b>тексеруде</a>
   <a href="{{ url_for('admin.products') }}"><b>{{ counts.applications }}</b>өтінім</a>
+  <a href="{{ url_for('admin.companies') }}" class="{{ 'attention' if counts.workplace }}"><b>{{ counts.workplace }}</b>жұмыс орны тексеруде</a>
   <a href="{{ url_for('admin.surveys') }}"><b>{{ counts.surveys }}</b>сауалнама жауабы</a>
   <a href="{{ url_for('admin.feedback') }}" class="{{ 'attention' if counts.feedback }}"><b>{{ counts.feedback }}</b>жаңа хабарлама</a>
 </div>

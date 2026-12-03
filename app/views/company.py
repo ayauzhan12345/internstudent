@@ -1,9 +1,10 @@
-"""Компания кабинеті: өз вакансияларын басқару және өтінімдерге жауап беру."""
+"""Компания кабинеті: вакансиялар, өтінімдер және «Жұмыс орны» беті."""
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 import db
 from helpers import (APP_STATUSES, VACANCY_COLUMNS, employer_required, field, make_slug,
                      read_vacancy_form)
+from media import read_photo_form
 
 bp = Blueprint("company", __name__, url_prefix="/company")
 
@@ -99,3 +100,83 @@ def set_status(application_id):
         abort(404)
     flash("Өтінім күйі жаңартылды.", "success")
     return redirect(url_for("company.dashboard", _anchor="applications"))
+
+
+# --- Жұмыс орны: компания туралы мәлімет және фотолар ------------------------
+MAX_PHOTOS = 12
+
+
+def _my_company():
+    return db.first(db.primary("SELECT * FROM companies WHERE owner_id = %s", (g.user["id"],)))
+
+
+def _ensure_company():
+    """Бет бірінші рет бірдеңе сақталғанда ғана жасалады."""
+    db.primary("INSERT INTO companies (slug, name, owner_id) VALUES (%s, %s, %s) "
+               "ON CONFLICT (owner_id) DO NOTHING",
+               (make_slug(g.user["company_name"], "company"), g.user["company_name"], g.user["id"]))
+    return _my_company()
+
+
+def _workplace_page(form=None, errors=None, photo_errors=None, caption=""):
+    company = _my_company()
+    photos = db.primary("SELECT id, kind, caption, url, moderation FROM company_photos "
+                        "WHERE company_id = %s ORDER BY created_at DESC, id DESC",
+                        (company["id"],)) if company else []
+    return render_template("company/workplace.html", company=company, photos=photos,
+                           form=form if form is not None else (company or {}), errors=errors or [],
+                           photo_errors=photo_errors or [], caption=caption,
+                           max_photos=MAX_PHOTOS), 400 if errors or photo_errors else 200
+
+
+@bp.route("/workplace", methods=["GET", "POST"])
+@employer_required
+def workplace():
+    if request.method == "GET":
+        return _workplace_page()
+    form = {"city": field("city", 80), "address": field("address", 240), "hours": field("hours", 120),
+            "about": field("about", 2000), "amenities": field("amenities", 800)}
+    errors = []
+    if len(form["city"]) < 2:
+        errors.append("Қаланы жазыңыз.")
+    if len(form["address"]) < 5:
+        errors.append("Мекенжайды жазыңыз.")
+    if len(form["about"]) < 20:
+        errors.append("Компания туралы кемінде 20 таңба жазыңыз.")
+    if errors:
+        return _workplace_page(form, errors)
+    company = _ensure_company()
+    db.primary("UPDATE companies SET city = %s, address = %s, hours = %s, about = %s, amenities = %s, "
+               "moderation = 'pending' WHERE id = %s",
+               (form["city"], form["address"], form["hours"], form["about"], form["amenities"], company["id"]))
+    flash("Мәліметтер сақталды. Әкімші тексергеннен кейін жарияланады.", "success")
+    return redirect(url_for("company.workplace"))
+
+
+@bp.post("/workplace/photos")
+@employer_required
+def photo_add():
+    (kind, caption, data), errors = read_photo_form()
+    company = _my_company()
+    if company and db.first(db.primary("SELECT count(*) AS n FROM company_photos WHERE company_id = %s",
+                                       (company["id"],)))["n"] >= MAX_PHOTOS:
+        errors = [f"Ең көбі {MAX_PHOTOS} фото жүктеуге болады. Алдымен біреуін өшіріңіз."]
+    if errors:
+        return _workplace_page(photo_errors=errors, caption=caption)
+    company = _ensure_company()
+    db.primary("INSERT INTO company_photos (company_id, kind, caption, data) VALUES (%s, %s, %s, %s)",
+               (company["id"], kind, caption, data))
+    flash("Фото жүктелді. Әкімші тексергеннен кейін жарияланады.", "success")
+    return redirect(url_for("company.workplace", _anchor="photos"))
+
+
+@bp.post("/workplace/photos/<int:photo_id>/delete")
+@employer_required
+def photo_delete(photo_id):
+    # тек өз компаниясының фотосы өшіріледі
+    if not db.primary("DELETE FROM company_photos WHERE id = %s AND company_id IN "
+                      "(SELECT id FROM companies WHERE owner_id = %s) RETURNING id",
+                      (photo_id, g.user["id"])):
+        abort(404)
+    flash("Фото өшірілді.", "success")
+    return redirect(url_for("company.workplace", _anchor="photos"))

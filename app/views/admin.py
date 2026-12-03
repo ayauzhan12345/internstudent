@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 import db
 from helpers import (INTENTS, VACANCY_COLUMNS, admin_required, field, make_slug, read_vacancy_form,
                      to_decimal, to_int)
+from media import read_photo_form
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -23,7 +24,9 @@ def dashboard():
         "(SELECT count(*) FROM products WHERE moderation = 'pending') AS pending, "
         "(SELECT count(*) FROM applications) AS applications, "
         "(SELECT count(*) FROM survey_responses) AS surveys, "
-        "(SELECT count(*) FROM feedback WHERE NOT is_done) AS feedback"))
+        "(SELECT count(*) FROM feedback WHERE NOT is_done) AS feedback, "
+        "(SELECT count(*) FROM companies WHERE moderation = 'pending') + "
+        "(SELECT count(*) FROM company_photos WHERE moderation = 'pending') AS workplace"))
     replication = db.primary(
         "SELECT host(client_addr) AS client_addr, state, sync_state, "
         "pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)::bigint AS lag_bytes FROM pg_stat_replication")
@@ -109,6 +112,73 @@ def product_delete(item_id):
     db.primary("DELETE FROM products WHERE id = %s", (item_id,))
     flash("Вакансия жойылды.", "success")
     return redirect(url_for("admin.products"))
+
+
+# --- Жұмыс орындары (компания беттері мен фотолар) --------------------------
+REVIEW = {"approve": "approved", "reject": "rejected"}
+
+
+def _companies_page(errors=None, status=200):
+    items = db.primary(
+        "SELECT c.*, u.email AS owner_email FROM companies c LEFT JOIN users u ON u.id = c.owner_id "
+        "ORDER BY (c.moderation = 'pending') DESC, c.name")
+    photos = db.primary(
+        "SELECT p.id, p.kind, p.caption, p.url, p.moderation, p.is_sample, c.name AS company, c.slug "
+        "FROM company_photos p JOIN companies c ON c.id = p.company_id "
+        "ORDER BY (p.moderation = 'pending') DESC, c.name, p.id")
+    return render_template("admin/companies.html", items=items, photos=photos, errors=errors or []), status
+
+
+@bp.get("/companies")
+@admin_required
+def companies():
+    return _companies_page()
+
+
+def _review(table, item_id, done):
+    """table тек кодтағы тұрақты мән (пайдаланушыдан келмейді)."""
+    action = field("action", 10)
+    if action == "delete":
+        found = db.primary(f"DELETE FROM {table} WHERE id = %s RETURNING id", (item_id,))
+        done = "Жойылды."
+    elif action in REVIEW:
+        found = db.primary(f"UPDATE {table} SET moderation = %s WHERE id = %s RETURNING id",
+                           (REVIEW[action], item_id))
+        done = done if action == "approve" else "Қайтарылды."
+    else:
+        abort(400)
+    if not found:
+        abort(404)
+    flash(done, "success")
+
+
+@bp.post("/companies/<int:company_id>/state")
+@admin_required
+def company_state(company_id):
+    _review("companies", company_id, "Компания беті жарияланды.")
+    return redirect(url_for("admin.companies"))
+
+
+@bp.post("/companies/photos/<int:photo_id>/state")
+@admin_required
+def photo_state(photo_id):
+    _review("company_photos", photo_id, "Фото жарияланды.")
+    return redirect(url_for("admin.companies", _anchor="photos"))
+
+
+@bp.post("/companies/photos")
+@admin_required
+def photo_add():
+    company_id = to_int(field("company_id", 20))
+    (kind, caption, data), errors = read_photo_form()
+    if not company_id or not db.primary("SELECT id FROM companies WHERE id = %s", (company_id,)):
+        errors.insert(0, "Компанияны таңдаңыз.")
+    if errors:
+        return _companies_page(errors, 400)
+    db.primary("INSERT INTO company_photos (company_id, kind, caption, data, moderation) "
+               "VALUES (%s, %s, %s, %s, 'approved')", (company_id, kind, caption, data))
+    flash("Фото қосылды және жарияланды.", "success")
+    return redirect(url_for("admin.companies", _anchor="photos"))
 
 
 # --- Кеңселер --------------------------------------------------------------

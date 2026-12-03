@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import photo_src %}
 {% block title %}{{ item.name }}{% endblock %}
 {% block content %}
 <article class="section">
@@ -10,13 +11,28 @@
         <p class="muted">{{ item.company_name }}</p>
         <h1>{{ item.name }}</h1>
         <p class="lead">{{ item.summary }}</p>
-        <img class="detail-image" src="{{ item.image_url }}" alt="{{ item.name }} вакансиясының суреті" width="800" height="440">
+        <img class="detail-image" src="{{ item.image_url|photo(1200, 720) }}" data-fallback="{{ url_for('static', filename='img/' ~ item.category ~ '.svg') }}" alt="{{ item.name }} вакансиясының суреті" width="1200" height="720">
         <h2>Сипаттама</h2>
         {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
         <h2>Ерекшеліктері</h2>
         <ul class="checklist">{% for feature in features %}<li>{{ feature }}</li>{% endfor %}</ul>
         <h2>Кімге арналған</h2>
         <p>{{ item.audience }}</p>
+        {% if company %}
+          <h2>Жұмыс орны</h2>
+          {% if photos %}
+            <ul class="peek">
+              {% for p in photos %}
+                <li><a href="{{ url_for('public.company', slug=company.slug) }}">
+                  <img src="{{ photo_src(p, 480, 360) }}" data-fallback="{{ url_for('static', filename='img/hr.svg') }}" alt="{{ p.caption }}" loading="lazy" width="480" height="360">
+                  <span>{{ PHOTO_KINDS[p.kind] }}{% if p.is_sample %} (үлгі фото){% endif %}</span>
+                </a></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% if company.address %}<p class="muted">{{ company.address }}</p>{% endif %}
+          <p><a class="button button-quiet" href="{{ url_for('public.company', slug=company.slug) }}">Компания мен жұмыс орны туралы</a></p>
+        {% endif %}
       </div>
       <aside class="panel facts">
         <p class="pay">{{ item.price|money }}</p>

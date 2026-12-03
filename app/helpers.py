@@ -14,11 +14,18 @@ CATEGORIES = {
     "finance": "Қаржы және есеп",
     "hr": "HR және басқару",
 }
+# Бағытқа сай үлгі фотолар (Unsplash, тегін лицензия). Ашылмаса, main.js static/img/<бағыт>.svg қояды.
+UNSPLASH = "https://images.unsplash.com/photo-"
 CATEGORY_IMAGES = {
-    "it": "/static/img/it.svg", "data": "/static/img/data.svg",
-    "design": "/static/img/design.svg", "marketing": "/static/img/marketing.svg",
-    "finance": "/static/img/finance.svg", "hr": "/static/img/hr.svg",
+    "it": UNSPLASH + "1602992708529-c9fdb12905c9", "data": UNSPLASH + "1551288049-bebda4e38f71",
+    "design": UNSPLASH + "1494707861893-db7ffafa91af", "marketing": UNSPLASH + "1758691736934-e5d6d0c7f875",
+    "finance": UNSPLASH + "1626266061368-46a8f578ddd6", "hr": UNSPLASH + "1698047682091-782b1e5c6536",
 }
+HERO_PHOTOS = {
+    "main": UNSPLASH + "1531545514256-b1400bc00f31", "side": UNSPLASH + "1522202176988-66273c2fd55f",
+    "company": UNSPLASH + "1758270705518-b61b40527e76",
+}
+PHOTO_KINDS = {"outside": "Сырты", "inside": "Іші", "workplace": "Жұмыс орны"}
 FORMATS = {"office": "Кеңседе", "remote": "Қашықтан", "hybrid": "Аралас"}
 APP_STATUSES = {"new": "Жіберілді", "review": "Қаралуда", "accepted": "Қабылданды", "rejected": "Бас тартылды"}
 MODERATION = {"pending": "Тексеруде", "approved": "Мақұлданды", "rejected": "Қайтарылды"}
@@ -58,10 +65,18 @@ _TRANSLIT = dict(zip(
 ))
 
 
-def make_slug(title):
+def make_slug(title, fallback="vacancy"):
     latin = "".join(_TRANSLIT.get(ch, ch) for ch in title.lower())
-    base = re.sub(r"[^a-z0-9]+", "-", latin).strip("-")[:100] or "vacancy"
+    base = re.sub(r"[^a-z0-9]+", "-", latin).strip("-")[:100] or fallback
     return f"{base}-{secrets.token_hex(3)}"
+
+
+def photo(url, width, height=None):
+    """Unsplash суретін керекті өлшемде сұрау. Басқа сілтемелер өзгеріссіз қалады."""
+    if not url or not url.startswith(UNSPLASH) or "?" in url:
+        return url
+    size = f"w={width}&h={height}&fit=crop" if height else f"w={width}"
+    return f"{url}?{size}&q=75&auto=format"
 
 
 def read_vacancy_form(company_name=None):
@@ -109,8 +124,11 @@ def read_vacancy_form(company_name=None):
             errors.append("Төлемақы 0 мен 10 000 000 аралығындағы сан болуы керек.")
     if data["image_url"] and not data["image_url"].startswith(("https://", "/static/")):
         errors.append("Сурет сілтемесі https:// деп басталуы керек.")
-    values = dict(data, price=price,
-                  image_url=data["image_url"] or CATEGORY_IMAGES.get(data["category"]))
+    image_url = data["image_url"]
+    if not image_url or image_url in CATEGORY_IMAGES.values():
+        # бағыт өзгерсе, автоматты фото да бірге ауысады
+        image_url = CATEGORY_IMAGES.get(data["category"])
+    values = dict(data, price=price, image_url=image_url)
     return data, values, errors
 
 
