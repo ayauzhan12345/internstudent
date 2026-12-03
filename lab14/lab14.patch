@@ -1,0 +1,138 @@
+diff --git a/app/static/main.js b/app/static/main.js
+index e4fac20..51bc82d 100644
+--- a/app/static/main.js
++++ b/app/static/main.js
+@@ -2,6 +2,11 @@ document.documentElement.classList.add('js');
+ 
+ const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ 
++// CSP (style-src 'self') inline style-ды бұғаттайды, сондықтан кідірісті JS арқылы береміз
++document.querySelectorAll('[data-delay]').forEach((element) => {
++  element.style.setProperty('--delay', `${element.dataset.delay}s`);
++});
++
+ // Телефондағы мәзір
+ const menuButton = document.querySelector('.menu-button');
+ const menu = document.getElementById('menu');
+diff --git a/app/templates/_macros.html b/app/templates/_macros.html
+index acfb9dd..7c993ad 100644
+--- a/app/templates/_macros.html
++++ b/app/templates/_macros.html
+@@ -31,7 +31,7 @@
+ 
+ 
+ {% macro vacancy_card(item, order=0) %}
+-  <article class="vacancy" data-reveal style="--delay: {{ (order % 3) * 0.1 }}s">
++  <article class="vacancy" data-reveal data-delay="{{ (order % 3) * 0.1 }}">
+     <div class="vacancy-image"><img src="{{ item.image_url|photo(640, 420) }}" data-fallback="{{ url_for('static', filename='img/' ~ item.category ~ '.svg') }}" alt="" loading="lazy" width="640" height="420"></div>
+     <div class="vacancy-body">
+       <p class="muted">{{ item.company_name }}</p>
+diff --git a/app/templates/index.html b/app/templates/index.html
+index 0cfb7f9..7fe46e7 100644
+--- a/app/templates/index.html
++++ b/app/templates/index.html
+@@ -114,8 +114,8 @@
+     <h2>Тәжірибеге үш қадам</h2>
+     <ol class="steps">
+       <li data-reveal><h3>Тіркеліңіз</h3><p>Кабинетте университетіңіз бен дағдыларыңызды бір рет толтырыңыз.</p></li>
+-      <li data-reveal style="--delay: .25s"><h3>Өтінім жіберіңіз</h3><p>Қала, бағыт және формат бойынша орын таңдап, өзіңіз туралы қысқаша жазыңыз.</p></li>
+-      <li data-reveal style="--delay: .5s"><h3>Жауапты бақылаңыз</h3><p>Компания өтінім күйін өзгерткенде, оны жеке кабинеттен көресіз.</p></li>
++      <li data-reveal data-delay=".25"><h3>Өтінім жіберіңіз</h3><p>Қала, бағыт және формат бойынша орын таңдап, өзіңіз туралы қысқаша жазыңыз.</p></li>
++      <li data-reveal data-delay=".5"><h3>Жауапты бақылаңыз</h3><p>Компания өтінім күйін өзгерткенде, оны жеке кабинеттен көресіз.</p></li>
+     </ol>
+   </div>
+ </section>
+@@ -171,7 +171,7 @@
+     </div>
+     <div class="office-list">
+       {% for office in site_offices %}
+-        <div class="office-item" data-reveal style="--delay: {{ loop.index0 * 0.1 }}s">
++        <div class="office-item" data-reveal data-delay="{{ loop.index0 * 0.1 }}">
+           <h3>{{ office.name }}</h3>
+           {% if office.phone %}<a class="phone-big" href="tel:{{ office.phone|tel }}">{{ office.phone }}</a>{% endif %}
+           <p class="contact-line">{{ icon('pin') }}<span>{{ office.address }}</span></p>
+diff --git a/compose.yml b/compose.yml
+index 606f203..09dab90 100644
+--- a/compose.yml
++++ b/compose.yml
+@@ -79,6 +79,7 @@ services:
+       - "443:443"
+     volumes:
+       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
++      - ./nginx/security_headers.conf:/etc/nginx/security_headers.conf:ro
+       - ./nginx/certs:/etc/nginx/certs:ro
+       - ./app/static:/srv/static:ro
+     depends_on:
+diff --git a/nginx/nginx.conf b/nginx/nginx.conf
+index c2d31a7..d09583a 100644
+--- a/nginx/nginx.conf
++++ b/nginx/nginx.conf
+@@ -6,6 +6,18 @@ http {
+     # компания фотосын жүктеу үшін (қолданбадағы шек 8 МБ)
+     client_max_body_size 10m;
+ 
++    # Lab 14: нұсқаны жасыру, бір IP-ге сұраныс және қосылым шегі
++    server_tokens off;
++    limit_req_zone $binary_remote_addr zone=per_ip:10m rate=10r/s;
++    limit_conn_zone $binary_remote_addr zone=per_ip_conn:10m;
++    limit_req_status 429;
++    limit_conn_status 429;
++
++    # Flask та осы тақырыптарды қосады; қайталанбауы үшін тек Nginx нұсқасы қалады
++    proxy_hide_header X-Content-Type-Options;
++    proxy_hide_header X-Frame-Options;
++    proxy_hide_header Referrer-Policy;
++
+     log_format upstream_log '$remote_addr $host "$request" '
+                             'status=$status upstream=$upstream_addr '
+                             'response=$upstream_response_time';
+@@ -33,6 +45,10 @@ http {
+         listen 443 ssl;
+         server_name lab.local localhost;
+ 
++        include /etc/nginx/security_headers.conf;
++        limit_req zone=per_ip burst=20 nodelay;
++        limit_conn per_ip_conn 20;
++
+         ssl_certificate     /etc/nginx/certs/lab.local.crt;
+         ssl_certificate_key /etc/nginx/certs/lab.local.key;
+         ssl_protocols TLSv1.2 TLSv1.3;
+@@ -41,6 +57,7 @@ http {
+             alias /srv/static/;
+             expires 7d;
+             add_header Cache-Control "public";
++            include /etc/nginx/security_headers.conf;
+         }
+ 
+         location = /nginx-health { return 200 "nginx ok\n"; }
+@@ -63,10 +80,15 @@ http {
+         listen 8080;
+         server_name _;
+ 
++        include /etc/nginx/security_headers.conf;
++        limit_req zone=per_ip burst=20 nodelay;
++        limit_conn per_ip_conn 20;
++
+         location /static/ {
+             alias /srv/static/;
+             expires 7d;
+             add_header Cache-Control "public";
++            include /etc/nginx/security_headers.conf;
+         }
+ 
+         location = /nginx-health { return 200 "nginx ok\n"; }
+diff --git a/nginx/security_headers.conf b/nginx/security_headers.conf
+new file mode 100644
+index 0000000..d57702b
+--- /dev/null
++++ b/nginx/security_headers.conf
+@@ -0,0 +1,9 @@
++# Lab 14: HTTP қауіпсіздік тақырыптары
++add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
++# blob: — компания фотосын жүктер алдындағы алдын ала көрініс (main.js) үшін
++add_header Content-Security-Policy "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests" always;
++add_header X-Content-Type-Options "nosniff" always;
++add_header X-Frame-Options "DENY" always;
++add_header Referrer-Policy "strict-origin-when-cross-origin" always;
++add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
++add_header Cross-Origin-Opener-Policy "same-origin" always;

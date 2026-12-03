@@ -1,0 +1,32 @@
+
+========== Туннельді жаңарту ==========
+
+$ docker compose up -d --force-recreate --no-deps cloudflared
+ Container internstudent13-cloudflared-1 Recreate 
+ Container internstudent13-cloudflared-1 Recreated 
+ Container internstudent13-cloudflared-1 Starting 
+ Container internstudent13-cloudflared-1 Started 
+DNS жазбасы тарағанша 30 секунд күтеміз...
+
+========== Quick Tunnel және SecurityHeaders ==========
+URL: https://hydraulic-gallery-starsmerchant-asylum.trycloudflare.com
+
+$ curl -sS -I https://hydraulic-gallery-starsmerchant-asylum.trycloudflare.com/
+HTTP/2 200 
+date: Thu, 03 Dec 2026 13:32:53 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a642f09d5e914470-AKX
+cf-cache-status: DYNAMIC
+server: cloudflare
+set-cookie: session=eyJjc3JmIjoiNDl4cURieU9RYW9kbjljYnRkOXE3bGhiMUtsVGxITXhOVkx0QWJaQi1kVSJ9.axFvhQ.NWv3z5AzCZcvBbDTFYPkOsPogd4; Secure; HttpOnly; Path=/; SameSite=Lax
+strict-transport-security: max-age=31536000; includeSubDomains
+vary: Cookie
+x-robots-tag: none
+x-robots-tag: none
+content-security-policy: default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests
+cross-origin-opener-policy: same-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-frame-options: DENY
+

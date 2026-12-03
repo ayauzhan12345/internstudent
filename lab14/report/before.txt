@@ -1,0 +1,142 @@
+
+========== 1-тапсырма: бастапқы күй ==========
+
+$ docker compose config -q
+compose.yml дұрыс
+
+$ docker compose up -d --build --wait
+ Image internstudent13-web Building 
+ Image internstudent13-web_replica Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.03kB done
+#1 DONE 0.0s
+
+#2 [web internal] load build definition from Dockerfile
+#2 transferring dockerfile: 363B 0.0s done
+#2 DONE 0.0s
+
+#3 [web internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 2.4s
+
+#4 [web_replica internal] load .dockerignore
+#4 transferring context: 64B done
+#4 DONE 0.0s
+
+#5 [web_replica 1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#5 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#5 DONE 0.0s
+
+#6 [web_replica internal] load build context
+#6 transferring context: 2.92kB done
+#6 DONE 0.0s
+
+#7 [web 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#7 CACHED
+
+#8 [web 3/6] COPY requirements.txt .
+#8 CACHED
+
+#9 [web 2/6] WORKDIR /app
+#9 CACHED
+
+#10 [web 5/6] COPY . .
+#10 CACHED
+
+#11 [web 6/6] RUN useradd --create-home appuser
+#11 CACHED
+
+#12 [web_replica] exporting to image
+#12 exporting layers done
+#12 exporting manifest sha256:04319cd23da7f39a3ae61a8a3c82696fc3060c6edd2d139e94bb37efc184e858 done
+#12 exporting config sha256:1fd071d8ddd067f344619db8155360099d246e7104fb7addf7db491e70c6f599 done
+#12 exporting attestation manifest sha256:d28e5ef30246bc7cab57939e41e225f91d565f24da46bcaff391f07316d6b780 0.0s done
+#12 exporting manifest list sha256:858c33939ee1efd183a0905015e826fd9dcaf113cc7ffc24e220546cfa78c4eb done
+#12 naming to docker.io/library/internstudent13-web_replica:latest
+#12 naming to docker.io/library/internstudent13-web_replica:latest done
+#12 unpacking to docker.io/library/internstudent13-web_replica:latest done
+#12 DONE 0.1s
+
+#13 [web] exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:936150d557f479df7ac661643b6a87cf1340ae674c8509bcb7b2ecd3a67ca281 done
+#13 exporting config sha256:4342eae96babcfce5fc960ba88cb273ef56fdd9fa13d7b43c053e8360df26143 done
+#13 exporting attestation manifest sha256:c99df3adf2d2f9f2e414d603b2f7f36a12c3c3215d7804ee6c404163d6517c71 0.0s done
+#13 exporting manifest list sha256:9267737efe231352ebf27d8dac973e6f74d5983573dbb8ab73e353b0c40782bb done
+#13 naming to docker.io/library/internstudent13-web:latest done
+#13 unpacking to docker.io/library/internstudent13-web:latest done
+#13 DONE 0.1s
+
+#14 [web_replica] resolving provenance for metadata file
+#14 DONE 0.0s
+
+#15 [web] resolving provenance for metadata file
+#15 DONE 0.0s
+ Image internstudent13-web Built 
+ Image internstudent13-web_replica Built 
+ Container internstudent13-cloudflared-1 Running 
+ Container internstudent13-postgres_primary-1 Running 
+ Container internstudent13-postgres_standby-1 Running 
+ Container internstudent13-web-1 Running 
+ Container internstudent13-web_replica-1 Running 
+ Container internstudent13-nginx-1 Running 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_standby-1 Waiting 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_standby-1 Waiting 
+ Container internstudent13-postgres_standby-1 Healthy 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-postgres_standby-1 Healthy 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-web_replica-1 Waiting 
+ Container internstudent13-web-1 Waiting 
+ Container internstudent13-web-1 Healthy 
+ Container internstudent13-web_replica-1 Healthy 
+ Container internstudent13-nginx-1 Waiting 
+ Container internstudent13-nginx-1 Healthy 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_standby-1 Waiting 
+ Container internstudent13-web-1 Waiting 
+ Container internstudent13-web_replica-1 Waiting 
+ Container internstudent13-nginx-1 Waiting 
+ Container internstudent13-cloudflared-1 Waiting 
+ Container internstudent13-web_replica-1 Healthy 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-nginx-1 Healthy 
+ Container internstudent13-postgres_standby-1 Healthy 
+ Container internstudent13-web-1 Healthy 
+ Container internstudent13-cloudflared-1 Healthy 
+
+$ docker compose restart nginx
+ Container internstudent13-nginx-1 Restarting 
+ Container internstudent13-nginx-1 Started 
+
+$ docker compose ps
+NAME                                 IMAGE                                                                     COMMAND                  SERVICE            CREATED      STATUS                            PORTS
+internstudent13-cloudflared-1        cloudflare/cloudflared:latest                                             "cloudflared tunnel …"   cloudflared        3 days ago   Up 3 days                         
+internstudent13-nginx-1              nginx:1.27-alpine                                                         "/docker-entrypoint.…"   nginx              5 days ago   Up 3 seconds (health: starting)   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+internstudent13-postgres_primary-1   postgres:17-alpine                                                        "docker-entrypoint.s…"   postgres_primary   5 days ago   Up 3 days (healthy)               5432/tcp
+internstudent13-postgres_standby-1   postgres:17-alpine                                                        "sh /setup-standby.sh"   postgres_standby   5 days ago   Up 3 days (healthy)               5432/tcp
+internstudent13-web-1                sha256:620174b72962890b17ca633437c311aa36b2d1ce1557d751062f86ccde5bad0c   "gunicorn --bind 0.0…"   web                2 days ago   Up 2 days (healthy)               5000/tcp
+internstudent13-web_replica-1        sha256:ccdeb1d8e8a71bdf027f1e32fd5b16c2965ba026140f3cb558d57647fa7dd5ab   "gunicorn --bind 0.0…"   web_replica        2 days ago   Up 2 days (healthy)               5000/tcp
+
+$ curl -k -sS -I https://lab.local/
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 09:42:41 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 34899
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+Vary: Cookie
+Set-Cookie: session=eyJjc3JmIjoic1FUSUNCTjZhRkFvODhqYkxma2N5dkRsTDFJQk42TWsyYWkyX2xGRGdvZyJ9.axE5kQ.R7J9miSUlBd0XlAtrDH9HrWwKGA; Secure; HttpOnly; Path=/; SameSite=Lax
+
+
+========== Quick Tunnel және SecurityHeaders ==========
+URL: https://slight-colony-marketing-real.trycloudflare.com
+
+$ curl -sS -I https://slight-colony-marketing-real.trycloudflare.com/
+curl: (6) Could not resolve host: slight-colony-marketing-real.trycloudflare.com
