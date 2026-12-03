@@ -1,7 +1,8 @@
 -- Демонстрациялық деректер. Компания атаулары ойдан алынған, "демо" деп белгіленген.
 INSERT INTO offices (name, address, latitude, longitude, phone, email) VALUES
-('InternStudent бас кеңсесі', 'Астана қаласы, орталық аудан (демо мекенжай)', 51.128200, 71.430400, '+7 (700) 000-00-00', 'info@internstudent.example'),
-('Алматы өкілдігі', 'Алматы қаласы, орталық аудан (демо мекенжай)', 43.238900, 76.889700, '+7 (700) 000-00-01', 'almaty@internstudent.example');
+('InternStudent бас кеңсесі', 'Астана қ., Есіл ауданы, Мәңгілік Ел даңғылы, 1-үй, 101-кеңсе (үлгі мекенжай)', 51.128200, 71.430400, '+7 (700) 000-00-00', 'info@internstudent.example'),
+('Алматы өкілдігі', 'Алматы қ., Алмалы ауданы, Абай даңғылы, 1-үй, 202-кеңсе (үлгі мекенжай)', 43.238900, 76.889700, '+7 (700) 000-00-01', 'almaty@internstudent.example'),
+('Шымкент өкілдігі', 'Шымкент қ., Әл-Фараби ауданы, Тәуке хан даңғылы, 1-үй, 303-кеңсе (үлгі мекенжай)', 42.341700, 69.590100, '+7 (700) 000-00-03', 'shymkent@internstudent.example');
 
 INSERT INTO products (slug, name, summary, description, price, image_url, company_name, city, work_format, category, features, audience, contact, moderation, created_at) VALUES
 ('python-backend-intern', 'Python backend тәжірибесі',
