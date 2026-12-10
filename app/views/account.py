@@ -35,10 +35,15 @@ def _register(role):
             errors.append("Құпиясөз 8 таңбадан кем болмауы керек.")
         if password != request.form.get("confirm", ""):
             errors.append("Құпиясөздер сәйкес келмейді.")
+        if request.form.get("agree") != "1":
+            errors.append("Деректерді өңдеу шартымен келісетініңізді белгілеңіз.")
+        if request.form.get("website"):
+            # адамға көрінбейтін өріс: оны тек бот толтырады
+            errors.append("Тіркелу сәтсіз аяқталды. Бетті жаңартып, қайталап көріңіз.")
         if not errors:
             created = db.primary(
-                "INSERT INTO users (email, password_hash, full_name, role, company_name, phone) "
-                "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (email) DO NOTHING RETURNING id",
+                "INSERT INTO users (email, password_hash, full_name, role, company_name, phone, via_site) "
+                "VALUES (%s, %s, %s, %s, %s, %s, true) ON CONFLICT (email) DO NOTHING RETURNING id",
                 (form["email"], generate_password_hash(password), form["full_name"], role,
                  form["company_name"] if role == "employer" else None, form["phone"] or None))
             if created:

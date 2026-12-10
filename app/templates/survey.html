@@ -1,20 +1,21 @@
 {% extends "base.html" %}
 {% from "_macros.html" import errors_box, page_head %}
-{% block title %}Сауалнама{% endblock %}
+{% block title %}Пікір қалдыру{% endblock %}
 {% block content %}
-{{ page_head('Сауалнама', 'Вакансияны бағалаңыз. Жауаптарыңыз платформаны жақсартуға көмектеседі.') }}
+{{ page_head('MVP туралы пікіріңіз', 'InternStudent-ті қолданып көргеннен кейін екі-үш сұраққа жауап беріңіз. Пікіріңіз платформаны жақсартуға көмектеседі.') }}
 <section class="section">
   <div class="wrap narrow">
     <form class="panel form" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ errors_box(errors) }}
-      <label for="product_id">Вакансия *</label>
+      {% if answered %}<div class="notice notice-info">Сіз пікір қалдырып қойғансыз. Қайта жіберсеңіз, бұрынғы жауабыңыз жаңарады.</div>{% endif %}
+      <label for="product_id">Қай вакансияны қарадыңыз? *</label>
       <select id="product_id" name="product_id" required>
         <option value="">Таңдаңыз</option>
         {% for row in items %}<option value="{{ row.id }}" {{ 'selected' if form.product_id == row.id|string }}>{{ row.name }} ({{ row.company_name }})</option>{% endfor %}
       </select>
       <fieldset>
-        <legend>Баға (1 — нашар, 5 — өте жақсы) *</legend>
+        <legend>Платформаға баға (1 — нашар, 5 — өте жақсы) *</legend>
         <div class="rating">
           {% for n in range(1, 6) %}<label><input type="radio" name="rating" value="{{ n }}" required {{ 'checked' if form.rating == n|string }}><span>{{ n }}</span></label>{% endfor %}
         </div>
@@ -24,9 +25,15 @@
         <option value="">Таңдаңыз</option>
         {% for key, label in INTENTS.items() %}<option value="{{ key }}" {{ 'selected' if form.intent == key }}>{{ label }}</option>{% endfor %}
       </select>
-      <label for="comment">Пікір</label>
-      <textarea id="comment" name="comment" rows="4" maxlength="2000">{{ form.comment }}</textarea>
-      <button class="button" type="submit">Жауапты жіберу</button>
+      <p class="hint">Төмендегі екі сұрақтың кемінде біреуіне нақты жауап жазыңыз ({{ answer_min }} таңбадан кем емес). Мақтау міндетті емес: сын да пайдалы.</p>
+      <label for="useful">Өнімде не пайдалы болды?</label>
+      <textarea id="useful" name="useful" rows="3" maxlength="2000" placeholder="Мысалы: өтінімнің күйін кабинеттен көру ыңғайлы">{{ form.useful }}</textarea>
+      <label for="unclear">Қай жері түсініксіз болды?</label>
+      <textarea id="unclear" name="unclear" rows="3" maxlength="2000" placeholder="Мысалы: тіркелгеннен кейін қайда өтінім беретінін бірден таппадым">{{ form.unclear }}</textarea>
+      <label for="comment">Қосымша ұсыныс</label>
+      <textarea id="comment" name="comment" rows="3" maxlength="2000">{{ form.comment }}</textarea>
+      <p class="hint">Пікірге телефон, email, ЖСН сияқты жеке деректі жазбаңыз. Жауаптарды тек жоба командасы оқиды, олар платформаны жақсарту үшін ғана қолданылады.</p>
+      <button class="button" type="submit">{{ 'Жауапты жаңарту' if answered else 'Жауапты жіберу' }}</button>
     </form>
   </div>
 </section>

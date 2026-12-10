@@ -1,0 +1,118 @@
+
+========== Жаңа кодты жинау және іске қосу ==========
+ Image internstudent13-web_replica Building 
+ Image internstudent13-web Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.03kB done
+#1 DONE 0.0s
+
+#2 [web_replica internal] load build definition from Dockerfile
+#2 transferring dockerfile: 363B done
+#2 DONE 0.0s
+
+#3 [web_replica internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 8.7s
+
+#4 [web internal] load .dockerignore
+#4 transferring context: 64B done
+#4 DONE 0.0s
+
+#5 [web_replica 1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#5 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 done
+#5 DONE 0.0s
+
+#6 [web_replica internal] load build context
+#6 transferring context: 414.22kB 0.0s done
+#6 DONE 0.0s
+
+#7 [web_replica 2/6] WORKDIR /app
+#7 CACHED
+
+#8 [web_replica 3/6] COPY requirements.txt .
+#8 CACHED
+
+#9 [web_replica 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [web 5/6] COPY . .
+#10 DONE 0.0s
+
+#11 [web_replica 6/6] RUN useradd --create-home appuser
+#11 DONE 0.7s
+
+#12 [web_replica] exporting to image
+#12 exporting layers 0.1s done
+#12 exporting manifest sha256:34154ce12f36d8b20cc949e51281a6d31d77cf8da83b60078f6d6c3f47ff5316 done
+#12 exporting config sha256:7e200837d5028c476f041ebf7ac6c0cd70214b700a9f80dc26df4ea06ec5f511 done
+#12 exporting attestation manifest sha256:2f1fee6267a71e3038178aebd01f4dff55d4445c569a6a5933bad3a61f1f8a83 done
+#12 exporting manifest list sha256:58eb61185f3b0a62d05bd68050c8b529115a01900f2f675c3c5e4f5be2e765fe done
+#12 naming to docker.io/library/internstudent13-web_replica:latest done
+#12 unpacking to docker.io/library/internstudent13-web_replica:latest 0.0s done
+#12 DONE 0.1s
+
+#13 [web] exporting to image
+#13 exporting layers 0.1s done
+#13 exporting manifest sha256:489e6f205d7d9507f810bbc06afca6578f69157e43bd697a2a55a66e613f6c51 done
+#13 exporting config sha256:26ec3c1ed93ad5102e80279673efabc7be4b82c21131d2bb79f9a11544b1c774 done
+#13 exporting attestation manifest sha256:99eda52fd1f20fafcd82653e673d1eaa1a95ce3fc8de7b7c38cae334069d561e done
+#13 exporting manifest list sha256:32bc705b6f557548d5c83bf4fbb219a071093b9f8bbcf4429124f779e4f66f1b done
+#13 naming to docker.io/library/internstudent13-web:latest done
+#13 unpacking to docker.io/library/internstudent13-web:latest 0.0s done
+#13 DONE 0.1s
+
+#14 [web] resolving provenance for metadata file
+#14 DONE 0.0s
+
+#15 [web_replica] resolving provenance for metadata file
+#15 DONE 0.0s
+ Image internstudent13-web Built 
+ Image internstudent13-web_replica Built 
+ Container internstudent13-nginx-1 Running 
+ Container internstudent13-cloudflared-1 Running 
+ Container internstudent13-postgres_primary-1 Running 
+ Container internstudent13-postgres_standby-1 Running 
+ Container internstudent13-web-1 Recreate 
+ Container internstudent13-web_replica-1 Recreate 
+ Container internstudent13-web_replica-1 Recreated 
+ Container internstudent13-web-1 Recreated 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-postgres_standby-1 Waiting 
+ Container internstudent13-postgres_standby-1 Waiting 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_standby-1 Healthy 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-postgres_standby-1 Healthy 
+ Container internstudent13-web-1 Starting 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-web_replica-1 Starting 
+ Container internstudent13-web-1 Started 
+ Container internstudent13-web_replica-1 Started 
+ Container internstudent13-web-1 Waiting 
+ Container internstudent13-web_replica-1 Waiting 
+ Container internstudent13-web-1 Healthy 
+ Container internstudent13-web_replica-1 Healthy 
+ Container internstudent13-nginx-1 Waiting 
+ Container internstudent13-nginx-1 Healthy 
+ Container internstudent13-web-1 Waiting 
+ Container internstudent13-web_replica-1 Waiting 
+ Container internstudent13-nginx-1 Waiting 
+ Container internstudent13-cloudflared-1 Waiting 
+ Container internstudent13-postgres_primary-1 Waiting 
+ Container internstudent13-postgres_standby-1 Waiting 
+ Container internstudent13-web_replica-1 Healthy 
+ Container internstudent13-postgres_standby-1 Healthy 
+ Container internstudent13-postgres_primary-1 Healthy 
+ Container internstudent13-web-1 Healthy 
+ Container internstudent13-nginx-1 Healthy 
+ Container internstudent13-cloudflared-1 Healthy 
+NAME                                 IMAGE                           COMMAND                  SERVICE            CREATED         STATUS                   PORTS
+internstudent13-cloudflared-1        cloudflare/cloudflared:latest   "cloudflared tunnel …"   cloudflared        7 days ago      Up 3 days                
+internstudent13-nginx-1              nginx:1.27-alpine               "/docker-entrypoint.…"   nginx              7 days ago      Up 3 days (healthy)      0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+internstudent13-postgres_primary-1   postgres:17-alpine              "docker-entrypoint.s…"   postgres_primary   13 days ago     Up 3 days (healthy)      5432/tcp
+internstudent13-postgres_standby-1   postgres:17-alpine              "sh /setup-standby.sh"   postgres_standby   13 days ago     Up 3 days (healthy)      5432/tcp
+internstudent13-web-1                internstudent13-web             "gunicorn --bind 0.0…"   web                9 seconds ago   Up 6 seconds (healthy)   5000/tcp
+internstudent13-web_replica-1        internstudent13-web_replica     "gunicorn --bind 0.0…"   web_replica        9 seconds ago   Up 6 seconds (healthy)   5000/tcp
+  [OK]   003-lab15.sql миграциясы орындалды (lab15_campaign, lab15_excluded, көріністер)
+Ашық сілтеме: https://mainland-english-assumes-injured.trycloudflare.com

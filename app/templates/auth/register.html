@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import errors_box %}
+{% from "_macros.html" import errors_box, signup_consent %}
 {% block title %}Тіркелу{% endblock %}
 {% block content %}
 <section class="auth">
@@ -27,6 +27,7 @@
       <label for="confirm">Құпиясөзді растау *</label>
       <input id="confirm" name="confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
       <label class="check"><input type="checkbox" data-show-password> Құпиясөзді көрсету</label>
+      {{ signup_consent(request.form.get('agree') == '1') }}
       <button class="button button-wide" type="submit">Тіркелу</button>
       <p>Аккаунтыңыз бар ма? <a href="{{ url_for('account.login') }}">Кіру</a></p>
     </form>

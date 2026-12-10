@@ -13,7 +13,7 @@ import helpers
 from chatbot import FAQ
 from views import account, admin, company, public
 
-ASSET_VERSION = "23"
+ASSET_VERSION = "24"
 FORM_LIMIT = 512 * 1024
 # тек осы маршруттарға үлкен сұраныс (фото) жіберуге болады
 UPLOAD_ENDPOINTS = ("company.photo_add", "admin.photo_add")

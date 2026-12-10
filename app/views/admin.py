@@ -1,7 +1,9 @@
 """Админ панелі. Барлық маршрут тек admin рөліне ашық."""
 import csv
 import io
+import re
 import secrets
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
@@ -273,7 +275,8 @@ def _survey_rows():
         where.append("s.rating = %s")
         params.append(filters["rating"])
     rows = db.read(
-        "SELECT s.id, s.rating, s.intent, s.comment, s.created_at, p.name AS product, u.email "
+        "SELECT s.id, s.rating, s.intent, s.useful, s.unclear, s.comment, s.created_at, "
+        "p.name AS product, u.email "
         "FROM survey_responses s JOIN products p ON p.id = s.product_id "
         "LEFT JOIN users u ON u.id = s.user_id "
         f"WHERE {' AND '.join(where)} ORDER BY s.created_at DESC", params or None)
@@ -302,11 +305,12 @@ def surveys_csv():
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["id", "вакансия", "email", "баға", "ниет", "пікір", "уақыты"])
+    writer.writerow(["id", "вакансия", "email", "баға", "ниет", "не пайдалы", "не түсініксіз",
+                     "қосымша пікір", "уақыты"])
     for r in rows:
         writer.writerow([safe(v) for v in (r["id"], r["product"], r["email"], r["rating"],
-                                           INTENTS.get(r["intent"], r["intent"]), r["comment"],
-                                           r["created_at"])])
+                                           INTENTS.get(r["intent"], r["intent"]), r["useful"],
+                                           r["unclear"], r["comment"], r["created_at"])])
     return Response("﻿" + output.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=surveys.csv"})
 
@@ -371,3 +375,121 @@ def project():
             return redirect(url_for("admin.project"))
     return render_template("admin/project.html", profile=profile, errors=errors,
                            fields=PROJECT_FIELDS), 400 if errors else 200
+
+
+# --- 15-лаба: MVP жариялау және клиент тарту ---------------------------------
+# Санау ережесі дерекқордағы көріністерде (migrations/003-lab15.sql), осы бет тек соларды оқиды.
+ALMATY = timezone(timedelta(hours=5))
+GOAL = 20
+EXCLUDE_REASONS = {"team": "Топ мүшесі", "test": "Тест жазбасы", "duplicate": "Қайталанған аккаунт",
+                   "bot": "Бот", "fake": "Жасанды жазба"}
+SKIP_LABELS = dict(EXCLUDE_REASONS, admin="Әкімші", manual="Қолмен енгізілген")
+
+
+def _local(value):
+    """datetime-local өрісі (2026-12-11T10:00) → +05:00 белдеуіндегі уақыт."""
+    try:
+        return datetime.strptime(value, "%Y-%m-%dT%H:%M").replace(tzinfo=ALMATY)
+    except ValueError:
+        return None
+
+
+def _campaign_form(campaign):
+    if not campaign:
+        return {"variant": "A", "starts_at": "", "ends_at": "", "audience": "", "channel": ""}
+    form = {key: campaign[key] for key in ("variant", "audience", "channel")}
+    for key in ("starts_at", "ends_at"):
+        form[key] = campaign[key].astimezone(ALMATY).strftime("%Y-%m-%dT%H:%M")
+    return form
+
+
+def _mark_duplicates(rows):
+    """Аты-жөні немесе телефоны бірдей жарамды аккаунттарды белгілеу (админ өзі шешеді)."""
+    seen = {}
+    for row in rows:
+        if row["skip_reason"]:
+            continue
+        keys = {"name:" + " ".join(row["full_name"].lower().split())}
+        digits = re.sub(r"\D", "", row["phone"] or "")[-10:]
+        if len(digits) == 10:
+            keys.add("phone:" + digits)
+        for key in keys:
+            seen.setdefault(key, []).append(row)
+    for group in seen.values():
+        if len(group) > 1:
+            for row in group:
+                row["maybe_duplicate"] = True
+
+
+@bp.route("/launch", methods=["GET", "POST"])
+@admin_required
+def launch():
+    campaign = db.first(db.primary("SELECT * FROM lab15_campaign WHERE id = 1"))
+    form, errors = _campaign_form(campaign), []
+    if request.method == "POST":
+        form = {"variant": field("variant", 1), "starts_at": field("starts_at", 16),
+                "ends_at": field("ends_at", 16), "audience": field("audience", 300),
+                "channel": field("channel", 300)}
+        starts, ends = _local(form["starts_at"]), _local(form["ends_at"])
+        if form["variant"] not in ("A", "B"):
+            errors.append("Нұсқаны таңдаңыз: А (тіркелу) немесе Б (пікір).")
+        if not starts or not ends:
+            errors.append("Басталу және аяқталу уақытын толтырыңыз.")
+        elif ends <= starts:
+            errors.append("Аяқталу уақыты басталу уақытынан кейін болуы керек.")
+        if len(form["audience"]) < 3:
+            errors.append("Мақсатты аудиторияны жазыңыз.")
+        if not errors:
+            db.primary(
+                "INSERT INTO lab15_campaign (id, variant, starts_at, ends_at, audience, channel) "
+                "VALUES (1, %s, %s, %s, %s, %s) ON CONFLICT (id) DO UPDATE SET "
+                "variant = EXCLUDED.variant, starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at, "
+                "audience = EXCLUDED.audience, channel = EXCLUDED.channel, updated_at = now()",
+                (form["variant"], starts, ends, form["audience"], form["channel"]))
+            flash("Жинау кезеңі primary серверіне сақталды.", "success")
+            return redirect(url_for("admin.launch"))
+
+    counts, rows, state = None, [], None
+    if campaign:
+        counts = db.first(db.primary(
+            "SELECT (SELECT count(*) FROM lab15_valid_signups) AS signups, "
+            "(SELECT count(*) FROM lab15_valid_feedback) AS feedback, "
+            "(SELECT count(*) FROM lab15_candidates) AS candidates, "
+            "(SELECT count(*) FROM lab15_candidates WHERE skip_reason IS NOT NULL) AS skipped"))
+        rows = db.primary(
+            "SELECT k.user_id, k.role, k.created_at, k.skip_reason, u.full_name, u.email, u.phone, "
+            "x.reason AS excluded, (f.user_id IS NOT NULL) AS valid_feedback, "
+            "EXISTS (SELECT 1 FROM survey_responses s WHERE s.user_id = k.user_id) AS any_feedback "
+            "FROM lab15_candidates k JOIN users u ON u.id = k.user_id "
+            "LEFT JOIN lab15_excluded x ON x.user_id = k.user_id "
+            "LEFT JOIN lab15_valid_feedback f ON f.user_id = k.user_id "
+            "ORDER BY k.created_at")
+        _mark_duplicates(rows)
+        now = datetime.now(timezone.utc)
+        state = ("waiting" if now < campaign["starts_at"] else
+                 "running" if now < campaign["ends_at"] else "finished")
+    return render_template("admin/launch.html", campaign=campaign, form=form, errors=errors,
+                           counts=counts, rows=rows, state=state, goal=GOAL, almaty=ALMATY,
+                           reasons=EXCLUDE_REASONS, skip_labels=SKIP_LABELS), 400 if errors else 200
+
+
+@bp.post("/launch/users/<int:user_id>/exclude")
+@admin_required
+def launch_exclude(user_id):
+    reason = field("reason", 12)
+    if reason not in EXCLUDE_REASONS:
+        abort(400)
+    if not db.primary("INSERT INTO lab15_excluded (user_id, reason) SELECT id, %s FROM users WHERE id = %s "
+                      "ON CONFLICT (user_id) DO UPDATE SET reason = EXCLUDED.reason RETURNING user_id",
+                      (reason, user_id)):
+        abort(404)
+    flash(f"Аккаунт №{user_id} есептен шығарылды: {EXCLUDE_REASONS[reason].lower()}.", "info")
+    return redirect(url_for("admin.launch"))
+
+
+@bp.post("/launch/users/<int:user_id>/include")
+@admin_required
+def launch_include(user_id):
+    db.primary("DELETE FROM lab15_excluded WHERE user_id = %s", (user_id,))
+    flash(f"Аккаунт №{user_id} қайтадан тексеріледі.", "info")
+    return redirect(url_for("admin.launch"))

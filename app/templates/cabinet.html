@@ -7,6 +7,7 @@
     <p class="muted">{{ current_user.full_name }} · {{ current_user.email }} · {{ ROLES[current_user.role] }}</p>
     {% if current_user.role == 'employer' %}<p><a class="button" href="{{ url_for('company.dashboard') }}">Компания кабинетіне өту</a></p>{% endif %}
     {% if current_user.role == 'admin' %}<p><a class="button" href="{{ url_for('admin.dashboard') }}">Админ панеліне өту</a></p>{% endif %}
+    {% if current_user.role != 'admin' %}<div class="notice notice-info">Платформаны қолданып көрдіңіз бе? <a href="{{ url_for('public.survey') }}">Екі сұраққа жауап беріп, пікір қалдырыңыз</a>: не пайдалы болды, не түсініксіз болды.</div>{% endif %}
 
     {% if current_user.role == 'user' %}
       <h2>Менің өтінімдерім</h2>

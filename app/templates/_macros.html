@@ -74,3 +74,11 @@
     {% else %}Standby қолжетімсіз, тізім primary серверінен оқылды.{% endif %}
   </p>
 {% endmacro %}
+
+
+{# 15-лаба: тіркелудегі деректерді қорғау ескертуі және бот-тұзақ (адамға көрінбейтін өріс) #}
+{% macro signup_consent(checked=false) %}
+  <div class="trap" aria-hidden="true"><label for="website">Веб-сайт</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+  <label class="check consent"><input type="checkbox" name="agree" value="1" required {{ 'checked' if checked }}>
+    <span>Тіркелу ерікті. Аты-жөні, email және телефон тек аккаунт ашу және тәжірибе орнына өтінім беру үшін керек. Олар үшінші тұлғаға берілмейді. Аккаунтыңызды өшіргіңіз келсе, «Кері байланыс» формасы арқылы жазыңыз. *</span></label>
+{% endmacro %}

@@ -213,27 +213,51 @@ def photo(photo_id):
     return response
 
 
+SURVEY_FIELDS = ("product_id", "rating", "intent", "useful", "unclear", "comment")
+ANSWER_MIN = 10  # «мазмұнды пікір»: кемінде бір сұраққа 10 таңбадан кем емес жауап
+
+
 @bp.route("/survey", methods=["GET", "POST"])
 @login_required
 def survey():
+    """MVP туралы пікір. Бір аккаунттан бір жауап: қайта жіберсе, бұрынғысы жаңарады."""
     items = db.primary(f"SELECT id, name, company_name FROM products WHERE {VISIBLE} ORDER BY name")
-    errors, form = [], {"product_id": request.args.get("product", "")}
+    mine = db.first(db.primary(
+        "SELECT id, product_id, rating, intent, useful, unclear, comment FROM survey_responses "
+        "WHERE user_id = %s ORDER BY created_at DESC LIMIT 1", (g.user["id"],)))
+    errors = []
+    if mine:
+        form = {key: "" if mine[key] is None else str(mine[key]) for key in SURVEY_FIELDS}
+    else:
+        form = {"product_id": request.args.get("product", "")}
     if request.method == "POST":
-        form = {key: field(key, 2000) for key in ("product_id", "rating", "intent", "comment")}
+        form = {key: field(key, 2000) for key in SURVEY_FIELDS}
         product_id, rating = to_int(form["product_id"]), to_int(form["rating"])
         if product_id not in {row["id"] for row in items}:
-            errors.append("Вакансияны таңдаңыз.")
+            errors.append("Қарап шыққан вакансияңызды таңдаңыз.")
         if rating not in (1, 2, 3, 4, 5):
             errors.append("1-ден 5-ке дейін баға қойыңыз.")
         if form["intent"] not in INTENTS:
             errors.append("Ниетіңізді таңдаңыз.")
+        if max(len(form["useful"]), len(form["unclear"])) < ANSWER_MIN:
+            errors.append(f"«Не пайдалы болды?» немесе «Қай жері түсініксіз болды?» сұрағының "
+                          f"біреуіне нақты жауап жазыңыз (кемінде {ANSWER_MIN} таңба).")
         if not errors:
-            db.primary("INSERT INTO survey_responses (user_id, product_id, rating, intent, comment) "
-                       "VALUES (%s, %s, %s, %s, %s)",
-                       (g.user["id"], product_id, rating, form["intent"], form["comment"] or None))
-            flash("Рақмет, жауабыңыз сақталды.", "success")
+            values = (product_id, rating, form["intent"], form["useful"] or None,
+                      form["unclear"] or None, form["comment"] or None)
+            if mine:
+                db.primary("UPDATE survey_responses SET product_id = %s, rating = %s, intent = %s, "
+                           "useful = %s, unclear = %s, comment = %s, updated_at = now() WHERE id = %s",
+                           values + (mine["id"],))
+                flash("Рақмет! Пікіріңіз жаңартылды.", "success")
+            else:
+                db.primary("INSERT INTO survey_responses "
+                           "(product_id, rating, intent, useful, unclear, comment, user_id, via_site) "
+                           "VALUES (%s, %s, %s, %s, %s, %s, %s, true)", values + (g.user["id"],))
+                flash("Рақмет! Пікіріңіз сақталды.", "success")
             return redirect(url_for("public.survey"))
-    return render_template("survey.html", items=items, errors=errors, form=form), 400 if errors else 200
+    return render_template("survey.html", items=items, errors=errors, form=form,
+                           answered=bool(mine), answer_min=ANSWER_MIN), 400 if errors else 200
 
 
 @bp.get("/contacts")

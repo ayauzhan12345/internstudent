@@ -1,0 +1,77 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}Lab 15: клиенттерді тарту{% endblock %}
+{% block admin %}
+<h1>Lab 15: MVP жариялау және клиенттер</h1>
+<p class="hint">Бұл бетте жеке деректер бар: скриншотқа түсірмеңіз. Қорғауға <code>sh lab15/lab15.sh count</code> нәтижесін әкеліңіз, онда тек сандар шығады.</p>
+
+{% if campaign %}
+  {% set value = counts.signups if campaign.variant == 'A' else counts.feedback %}
+  <div class="panel {{ 'goal-done' if value >= goal }}">
+    <h2>{{ 'А нұсқасы: жарамды жаңа тіркелу' if campaign.variant == 'A' else 'Б нұсқасы: бірегей пікір иелері' }} — {{ value }} / {{ goal }}</h2>
+    <progress class="goal" max="{{ goal }}" value="{{ [value, goal]|min }}">{{ value }} / {{ goal }}</progress>
+    <p>Кезең: <b>{{ campaign.starts_at.astimezone(almaty).strftime('%d.%m.%Y %H:%M') }}</b> —
+      <b>{{ campaign.ends_at.astimezone(almaty).strftime('%d.%m.%Y %H:%M') }}</b> (UTC+05:00).
+      Күйі: <span class="status {{ 'status-approved' if state == 'running' else 'status-pending' if state == 'waiting' else '' }}">{{ {'waiting': 'әлі басталмады', 'running': 'жүріп жатыр', 'finished': 'аяқталды'}[state] }}</span></p>
+    <p class="hint">Кезеңде тіркелгені: {{ counts.candidates }}, оның ішінде есептен шығарылғаны: {{ counts.skipped }}.
+      {% if campaign.variant == 'A' %}Пікір қалдырған жарамды аккаунт: {{ counts.feedback }} (А нұсқасына қосылмайды).{% else %}Жарамды тіркелу: {{ counts.signups }} (Б нұсқасына қосылмайды).{% endif %}
+      Екі нұсқаның сандарын қоспаңыз.</p>
+  </div>
+{% endif %}
+
+<form class="panel form" method="post">
+  <h2>Жинау кезеңі</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ errors_box(errors) }}
+  <fieldset>
+    <legend>Нұсқа *</legend>
+    <label class="check"><input type="radio" name="variant" value="A" required {{ 'checked' if form.variant == 'A' }}> А — 20 жаңа тіркелу (<code>users</code>)</label>
+    <label class="check"><input type="radio" name="variant" value="B" {{ 'checked' if form.variant == 'B' }}> Б — 20 бөлек клиенттің пікірі (<code>survey_responses</code>)</label>
+  </fieldset>
+  <div class="two">
+    <div><label for="starts_at">Басталуы (UTC+05:00) *</label>
+      <input id="starts_at" name="starts_at" type="datetime-local" required value="{{ form.starts_at }}"></div>
+    <div><label for="ends_at">Аяқталуы (UTC+05:00) *</label>
+      <input id="ends_at" name="ends_at" type="datetime-local" required value="{{ form.ends_at }}"></div>
+  </div>
+  <label for="audience">Мақсатты аудитория *</label>
+  <input id="audience" name="audience" required maxlength="300" placeholder="Мысалы: 2–4 курс студенттері, алғашқы тәжірибе іздейтіндер" value="{{ form.audience }}">
+  <label for="channel">Жарнама арнасы</label>
+  <input id="channel" name="channel" maxlength="300" placeholder="Мысалы: университеттің студенттер Telegram-чаты" value="{{ form.channel }}">
+  <p class="hint">Уақытты оқытушымен келісіп, сілтемені таратпас бұрын сақтаңыз. Кезең басталғаннан кейін өзгертсеңіз, <code>updated_at</code> уақыты есепте көрінеді.</p>
+  <button class="button" type="submit">Кезеңді сақтау</button>
+</form>
+
+{% if campaign %}
+<h2>Кезеңде тіркелген аккаунттар</h2>
+<p class="hint">Топ мүшелерін, тест аккаунттарын және бір адамның екінші аккаунтын «Есептен шығару» арқылы белгілеңіз. Әкімші, <code>@lab.local</code> / <code>.example</code> / <code>.test</code> поштасы және сайттан тыс қолмен енгізілген жазбалар автоматты түрде шығарылады.</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>ID</th><th>Тіркелген</th><th>Аты-жөні</th><th>Email</th><th>Рөлі</th><th>Пікір</th><th>Күйі</th><th></th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+      <tr class="{{ 'row-muted' if r.skip_reason }}">
+        <td>{{ r.user_id }}</td>
+        <td>{{ r.created_at.astimezone(almaty).strftime('%d.%m %H:%M') }}</td>
+        <td>{{ r.full_name }}</td><td>{{ r.email }}</td><td>{{ ROLES[r.role] }}</td>
+        <td>{{ 'жарамды' if r.valid_feedback else 'бар, бірақ толық емес' if r.any_feedback else '—' }}</td>
+        <td>{% if r.skip_reason %}<span class="status status-rejected">{{ skip_labels.get(r.skip_reason, r.skip_reason) }}</span>
+            {% else %}<span class="status status-approved">есептеледі</span>{% endif %}
+            {% if r.maybe_duplicate %}<span class="status status-pending">қайталануы мүмкін</span>{% endif %}</td>
+        <td>
+          {% if r.excluded %}
+            <form method="post" action="{{ url_for('admin.launch_include', user_id=r.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link" type="submit">Қайтару</button></form>
+          {% elif not r.skip_reason %}
+            <form class="inline-form" method="post" action="{{ url_for('admin.launch_exclude', user_id=r.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label class="sr-only" for="reason-{{ r.user_id }}">Себебі</label>
+              <select id="reason-{{ r.user_id }}" name="reason">{% for key, label in reasons.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+              <button class="link-danger" type="submit">Есептен шығару</button></form>
+          {% endif %}
+        </td></tr>
+    {% else %}<tr><td colspan="8">Кезең ішінде әлі ешкім тіркелмеген.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}
